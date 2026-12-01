@@ -15,6 +15,7 @@ type Options struct {
 	AutoQuitAfter             time.Duration
 	WindowWidth, WindowHeight int
 	OnReady                   func(*mygo.Window)
+	Activation                <-chan struct{}
 }
 
 func RunWithOptions(desktop *application.Desktop, options Options) error {
@@ -27,6 +28,7 @@ func RunWithOptions(desktop *application.Desktop, options Options) error {
 			m.cancel()
 		}
 	})
+	mygo.App.OnActivate(func(bool) { m.activateWindow() })
 	mygo.App.WhenReady(m.ready)
 	return mygo.App.Run()
 }
@@ -49,10 +51,10 @@ func (m *model) ready() {
 	}
 	tray, err := mygo.NewTray(mygo.TrayOptions{Icon: brandIconPNG(), ToolTip: buildinfo.ProductName + " — 点击打开"})
 	if err == nil {
-		tray.OnClick(func() { m.win.Show(); m.win.Focus() })
+		tray.OnClick(m.activateWindow)
 		tray.OnRightClick(func() {
 			menu := mygo.NewMenu([]*mygo.MenuItem{
-				{Label: "打开 " + buildinfo.ProductName, Click: func(*mygo.MenuItem, *mygo.Window) { m.win.Show(); m.win.Focus() }},
+				{Label: "打开 " + buildinfo.ProductName, Click: func(*mygo.MenuItem, *mygo.Window) { m.activateWindow() }},
 				mygo.Separator(), {Role: mygo.RoleQuit},
 			})
 			tray.SetMenu(menu)
@@ -75,6 +77,8 @@ func (m *model) ready() {
 			select {
 			case <-ctx.Done():
 				return
+			case <-m.options.Activation:
+				mygo.RunOnMain(m.activateWindow)
 			case <-tick.C:
 				snapshot := m.desktop.Snapshot()
 				if !m.quitting.Load() {
@@ -86,4 +90,15 @@ func (m *model) ready() {
 	if m.options.AutoQuitAfter > 0 {
 		time.AfterFunc(m.options.AutoQuitAfter, mygo.App.Quit)
 	}
+}
+
+func (m *model) activateWindow() {
+	if m.win == nil || m.quitting.Load() {
+		return
+	}
+	if m.win.IsMinimized() {
+		m.win.Restore()
+	}
+	m.win.Show()
+	m.win.Focus()
 }

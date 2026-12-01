@@ -1,10 +1,11 @@
 # 更新日志
 
-## 0.2.2
+## 0.2.3
 
 2026-12-01
 
 - 更名为 Codex Proxy Start。Windows 下载文件为 `CodexProxyStart.exe`，macOS 下载文件为 `CodexProxyStart.dmg`。
+- 桌面应用只运行一个实例。再次打开时会将已有窗口恢复到前台，包括已最小化的窗口。
 - 点击系统窗口的关闭按钮即退出启动器。已打开的 Codex 和代理控制台继续运行。
 - 升级后继续读取原代理端口。
 

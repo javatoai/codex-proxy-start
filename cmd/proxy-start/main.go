@@ -17,6 +17,7 @@ import (
 	buildinfo "proxy-start"
 	"proxy-start/internal/application"
 	"proxy-start/internal/infrastructure/storage"
+	"proxy-start/internal/singleinstance"
 	"proxy-start/internal/ui"
 )
 
@@ -58,8 +59,32 @@ func run() error {
 	if err != nil {
 		return err
 	}
+	appConfigDir := filepath.Join(configRoot, "Proxy Start")
 	if *config == "" {
-		*config = filepath.Join(configRoot, "Proxy Start", "settings.json")
+		*config = filepath.Join(appConfigDir, "settings.json")
+	}
+	services, err := newPlatformServices("")
+	if err != nil {
+		return err
+	}
+	ctx := context.Background()
+	options := ui.Options{}
+	if !*check && !*diagnose && !*console {
+		activation := make(chan struct{}, 1)
+		instance, err := singleinstance.Acquire(ctx, appConfigDir, func() {
+			select {
+			case activation <- struct{}{}:
+			default:
+			}
+		})
+		if err != nil {
+			return fmt.Errorf("无法启动或唤起应用：%w", err)
+		}
+		if instance == nil {
+			return nil
+		}
+		defer instance.Close()
+		options.Activation = activation
 	}
 	cacheRoot, err := os.UserCacheDir()
 	if err != nil {
@@ -75,11 +100,6 @@ func run() error {
 	}
 	defer output.Close()
 	log.SetOutput(io.MultiWriter(output, os.Stderr))
-	services, err := newPlatformServices("")
-	if err != nil {
-		return err
-	}
-	ctx := context.Background()
 	desktop, err := application.NewDesktop(ctx, application.Dependencies{
 		Store: storage.New(*config), Resolver: services.resolver, Processes: services.processes, Console: services.console, Platform: services.capabilities,
 	})
@@ -115,7 +135,6 @@ func run() error {
 		defer cancel()
 		return desktop.OpenProxyConsole(task)
 	}
-	options := ui.Options{}
 	if *smoke {
 		if *duration < time.Second || *duration > 2*time.Minute {
 			return fmt.Errorf("预览时长范围为 1s 到 2m")

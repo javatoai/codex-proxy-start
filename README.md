@@ -43,7 +43,7 @@ Windows 按 `OpenAI.Codex` 安装包身份定位主入口；macOS 校验 `com.op
 
 配置位于系统用户配置目录下的 `Proxy Start/settings.json`。新版格式仅包含 `version: 2` 和 `proxyPort`。旧配置读取时只在内存中迁移兼容的本机 HTTP 代理端口；首次保存前创建 `settings.v1-backup-*.json` 原文备份。旧主题、其它应用、认证及域名绕过配置不再生效；备份失败时保留旧文件。
 
-点击系统窗口的关闭按钮即退出启动器。已打开的 Codex 和代理控制台继续运行。不修改系统代理、Clash 配置、TUN 或全局环境，不需要 helper、服务或驱动。不再支持其它桌面软件、多代理、SOCKS5 专用端口或代理认证。
+再次启动时会恢复并聚焦已有窗口。点击系统窗口的关闭按钮即退出启动器，已打开的 Codex 和代理控制台继续运行。不修改系统代理、Clash 配置、TUN 或全局环境，不需要 helper、服务或驱动。不再支持其它桌面软件、多代理、SOCKS5 专用端口或代理认证。
 
 Windows x64 下载 `CodexProxyStart.exe`。macOS 下载支持 Apple Silicon 和 Intel 的 `CodexProxyStart.dmg`，打开后将 `Codex Proxy Start.app` 拖入「应用程序」。从旧版升级时，先退出旧启动器，安装新版后即可将旧的 `Proxy Start.app` 移到废纸篓。代理端口会继续读取原有配置，窗口位置和大小可能恢复默认。可运行 `--licenses` 查看第三方许可。[下载页](https://github.com/javatoai/proxy-start/releases/latest)
 

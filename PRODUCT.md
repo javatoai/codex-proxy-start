@@ -30,7 +30,7 @@ The console uses PowerShell on Windows and Terminal on macOS. Proxy environment 
 
 Settings v2 persists only the shared port. Read compatible v1 local HTTP / auto ports in memory and back up original bytes before the first v2 save. Ignore legacy themes. Preserve existing credentials and installed system components.
 
-Closing the main window quits Codex Proxy Start. Running Codex instances and open proxy consoles stay active. macOS supports cross-compilation. Developer ID signing, notarization, and real-device GUI, Terminal, and Codex network acceptance require macOS verification.
+The desktop launcher uses one instance per user. Opening it again restores and focuses the existing window. Closing the main window quits Codex Proxy Start. Running Codex instances and open proxy consoles stay active. macOS supports cross-compilation. Developer ID signing, notarization, and real-device GUI, Terminal, and Codex network acceptance require macOS verification.
 
 ## Product Principles
 
