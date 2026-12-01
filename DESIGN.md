@@ -55,7 +55,7 @@ components:
 
 ## 字体与状态
 
-Windows 使用 Microsoft YaHei UI / Segoe UI；macOS 使用原生系统字体。正文 14px，说明 12px，状态 13px。使用同一蓝色交互语义，保留原 SVG 品牌资产。圆角 6–8px，分隔边框不叠加装饰阴影。
+Windows 使用 Microsoft YaHei UI / Segoe UI。macOS 使用原生系统字体。正文 14px，说明 12px，状态 13px。品牌图标使用灰蓝圆角底，从上到下排列 Codex 字样、双色握手和 Clash 字样，所有尺寸共用同一张源图。圆角 6–8px，分隔边框不叠加装饰阴影。
 
 扫描中、未找到、未启动、已启动和状态待确认都有明确文案。异步操作期间禁用重复动作，错误在正文中持续显示。代理观察保留在诊断接口中，不在主页展示。
 

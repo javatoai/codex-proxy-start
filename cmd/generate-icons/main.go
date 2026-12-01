@@ -1,5 +1,4 @@
-// Command generate-icons exports native icon assets from the shared SVG.
-// It uses MyGO's software renderer without opening a window or fetching tools.
+// Command generate-icons exports native icon assets from the shared PNG.
 package main
 
 import (
@@ -8,11 +7,12 @@ import (
 	"flag"
 	"fmt"
 	"hash/crc32"
+	"image"
 	"image/png"
 	"os"
 	"path/filepath"
 
-	nativeui "github.com/egoist/mygo/ui"
+	"golang.org/x/image/draw"
 	"proxy-start/assets"
 )
 
@@ -26,23 +26,24 @@ func main() {
 }
 
 func generate(output string) error {
-	logo, err := nativeui.ParseSVG(assets.LogoSVG())
+	logo, err := png.Decode(bytes.NewReader(assets.LogoPNG()))
 	if err != nil {
 		return err
+	}
+	if logo.Bounds().Dx() != logo.Bounds().Dy() {
+		return fmt.Errorf("icon source must be square")
 	}
 	if err := os.MkdirAll(output, 0o755); err != nil {
 		return err
 	}
 	sizes := []int{16, 24, 32, 48, 64, 128, 256, 512, 1024}
 	icons := make(map[int][]byte, len(sizes))
-	theme := nativeui.LightTheme()
-	theme.Background = nativeui.Color{}
 	for _, size := range sizes {
-		img := nativeui.Render(func(c *nativeui.Context) {
-			c.SetTheme(theme)
-			nativeui.Image(c, logo).Size(float32(size), float32(size)).Fit(nativeui.Contain)
-		}, size, size, 1)
-		if img.RGBAAt(0, 0).A != 0 {
+		img := image.NewRGBA(image.Rect(0, 0, size, size))
+		draw.CatmullRom.Scale(img, img.Bounds(), logo, logo.Bounds(), draw.Src, nil)
+		last := size - 1
+		if img.RGBAAt(0, 0).A != 0 || img.RGBAAt(last, 0).A != 0 ||
+			img.RGBAAt(0, last).A != 0 || img.RGBAAt(last, last).A != 0 {
 			return fmt.Errorf("%dpx icon did not preserve transparent corners", size)
 		}
 		var raw bytes.Buffer
@@ -78,7 +79,7 @@ func generate(output string) error {
 // Keep the origin in each generated PNG, including the PNG entries in the ICO.
 // png.Encode always ends with a twelve-byte IEND chunk.
 func withProvenance(pngData []byte) []byte {
-	const origin = "Origin: authored assets/proxy-start.svg; geometric P with forward play cutout; rendered locally with MyGO v0.5.5 by cmd/generate-icons."
+	const origin = "Origin: assets/proxy-start-source.png, approved ImageGen Codex and Clash handshake design; resized by cmd/generate-icons."
 	text := []byte("impeccable:prompt\x00" + origin)
 	var chunk bytes.Buffer
 	_ = binary.Write(&chunk, binary.BigEndian, uint32(len(text)))

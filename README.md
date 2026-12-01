@@ -1,4 +1,4 @@
-<h1 align="center"><img src="assets/proxy-start.svg" width="40" alt=""> Codex Proxy Start</h1>
+<h1 align="center"><img src="assets/proxy-start-128.png" width="40" alt=""> Codex Proxy Start</h1>
 
 一个轻量的 Codex 桌面端代理启动器。当前源码仅提供 **Codex 启停管理** 和 **打开代理控制台**，支持 Windows 与 macOS，使用 Go / MyGO 原生界面，固定浅色。
 
