@@ -14,7 +14,7 @@ Windows 构建使用 Go 1.27.2；优先读取项目内 `.tools/go/bin/go.exe`，
 .\scripts\pack-macos.ps1 -OutputDir dist/release-local-macos -SkipTests
 ```
 
-Windows 发布目录只有 `ProxyStart-windows-amd64.exe`；macOS 发布目录只有 `ProxyStart-macos-universal.dmg`。DMG 需要在 macOS 执行脚本，内部只有通用应用及 Applications 入口，校验包含双架构、临时签名和只读挂载。也可在 macOS 使用 `bash scripts/pack-macos.sh dist/release-local-macos`。发布页不另附校验、文档、脚本或源码 ZIP；第三方许可通过程序的 `--licenses` 查看。
+Windows 发布文件为 `CodexProxyStart.exe`，macOS 发布文件为 `CodexProxyStart.dmg`。在 macOS 上运行 `bash scripts/pack-macos.sh dist/release-local-macos` 也可生成 DMG，包内包含 `Codex Proxy Start.app` 和 Applications 入口。打包检查应用名称、双架构、临时签名和只读挂载。第三方许可通过程序的 `--licenses` 查看。
 
 macOS 尚未完成 Developer ID 签名、公证和完整实机验收；CI 构建不替代这些验收。打包脚本不会下载代理引擎或安装服务、驱动。
 

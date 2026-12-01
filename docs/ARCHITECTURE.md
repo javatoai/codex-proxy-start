@@ -1,6 +1,6 @@
 # 架构
 
-Proxy Start 仅有 Codex 桌面端和代理控制台两个用例。
+Codex Proxy Start 提供 Codex 桌面端管理和代理控制台。
 
 - `domain`：端口配置、应用身份、启动计划、进程身份及代理观察结果。
 - `application.Desktop`：自动发现、三秒状态轮询、端口保存和两个启动用例；通过窄接口注入平台实现。

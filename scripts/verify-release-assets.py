@@ -8,9 +8,9 @@ import re
 import struct
 from pathlib import Path
 
-WINDOWS_ASSETS = frozenset({"ProxyStart-windows-amd64.exe"})
-MACOS_ASSETS = frozenset({"ProxyStart-macos-universal.dmg"})
-RELEASE_ASSETS = WINDOWS_ASSETS | MACOS_ASSETS
+WINDOWS_ASSET = "CodexProxyStart.exe"
+MACOS_ASSET = "CodexProxyStart.dmg"
+RELEASE_ASSETS = frozenset({WINDOWS_ASSET, MACOS_ASSET})
 
 def sha256(path: Path) -> str:
     digest = hashlib.sha256()
@@ -28,7 +28,7 @@ def verify_directory(directory: Path, version: str) -> dict[str, str]:
     actual = {entry.name for entry in directory.iterdir()}
     if actual != RELEASE_ASSETS or any(not p.is_file() or p.is_symlink() for p in directory.iterdir()):
         raise ValueError(f"release asset set is {sorted(actual)}, expected {sorted(RELEASE_ASSETS)}")
-    exe = (directory / "ProxyStart-windows-amd64.exe").read_bytes()
+    exe = (directory / WINDOWS_ASSET).read_bytes()
     if len(exe) < 64 or exe[:2] != b"MZ":
         raise ValueError("invalid Windows executable")
     offset = struct.unpack_from("<I", exe, 0x3c)[0]
@@ -36,7 +36,7 @@ def verify_directory(directory: Path, version: str) -> dict[str, str]:
         raise ValueError("invalid Windows PE header")
     if struct.unpack_from("<H", exe, offset+4)[0] != 0x8664 or struct.unpack_from("<H", exe, offset+92)[0] != 2:
         raise ValueError("Windows release must be an x64 GUI executable")
-    with (directory / "ProxyStart-macos-universal.dmg").open("rb") as stream:
+    with (directory / MACOS_ASSET).open("rb") as stream:
         if stream.seek(0, 2) < 512:
             raise ValueError("invalid macOS DMG")
         stream.seek(-512, 2)

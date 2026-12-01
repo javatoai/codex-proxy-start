@@ -2,11 +2,13 @@ package ui
 
 import (
 	"context"
+	"log"
+	"time"
+
 	"github.com/egoist/mygo"
 	nativeui "github.com/egoist/mygo/ui"
-	"log"
+	buildinfo "proxy-start"
 	"proxy-start/internal/application"
-	"time"
 )
 
 type Options struct {
@@ -18,13 +20,13 @@ type Options struct {
 func RunWithOptions(desktop *application.Desktop, options Options) error {
 	m := newModel(desktop)
 	m.options = options
+	mygo.App.SetName(buildinfo.ProductName)
 	mygo.App.OnBeforeQuit(func(*mygo.QuitEvent) {
 		m.quitting.Store(true)
 		if m.cancel != nil {
 			m.cancel()
 		}
 	})
-	mygo.App.OnWindowAllClosed(func() {})
 	mygo.App.WhenReady(m.ready)
 	return mygo.App.Run()
 }
@@ -41,17 +43,16 @@ func (m *model) ready() {
 			height = m.options.WindowHeight
 		}
 	}
-	m.win = mygo.NewWindow(mygo.WindowOptions{Title: "Proxy Start", Width: width, Height: height, MinWidth: 380, MinHeight: 360, StateKey: key, Content: nativeui.View(m.view), BackgroundColor: "#ffffff"})
+	m.win = mygo.NewWindow(mygo.WindowOptions{Title: buildinfo.ProductName, Width: width, Height: height, MinWidth: 380, MinHeight: 360, StateKey: key, Content: nativeui.View(m.view), BackgroundColor: "#ffffff"})
 	if err := m.win.SetIcon(brandIconPNG()); err != nil {
 		log.Printf("窗口图标：%v", err)
 	}
-	tray, err := mygo.NewTray(mygo.TrayOptions{Icon: brandIconPNG(), ToolTip: "Proxy Start — 点击打开"})
+	tray, err := mygo.NewTray(mygo.TrayOptions{Icon: brandIconPNG(), ToolTip: buildinfo.ProductName + " — 点击打开"})
 	if err == nil {
-		m.tray = tray
 		tray.OnClick(func() { m.win.Show(); m.win.Focus() })
 		tray.OnRightClick(func() {
 			menu := mygo.NewMenu([]*mygo.MenuItem{
-				{Label: "打开 Proxy Start", Click: func(*mygo.MenuItem, *mygo.Window) { m.win.Show(); m.win.Focus() }},
+				{Label: "打开 " + buildinfo.ProductName, Click: func(*mygo.MenuItem, *mygo.Window) { m.win.Show(); m.win.Focus() }},
 				mygo.Separator(), {Role: mygo.RoleQuit},
 			})
 			tray.SetMenu(menu)
@@ -62,12 +63,6 @@ func (m *model) ready() {
 	} else {
 		log.Printf("托盘不可用：%v", err)
 	}
-	m.win.OnClose(func(e *mygo.CloseEvent) {
-		if !m.quitting.Load() && m.tray != nil {
-			e.PreventDefault()
-			m.win.Hide()
-		}
-	})
 	if m.options.OnReady != nil {
 		m.win.OnReadyToShow(func() { m.options.OnReady(m.win) })
 	}

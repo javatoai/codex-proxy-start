@@ -6,7 +6,7 @@ $projectRoot = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
 if ([string]::IsNullOrWhiteSpace($OutputDir)) { $OutputDir = Join-Path $projectRoot "dist/release-windows" }
 elseif (-not [IO.Path]::IsPathRooted($OutputDir)) { $OutputDir = Join-Path $projectRoot $OutputDir }
 $OutputDir = [IO.Path]::GetFullPath($OutputDir)
-$destination = Join-Path $OutputDir "ProxyStart-windows-amd64.exe"
+$destination = Join-Path $OutputDir "CodexProxyStart.exe"
 if ((Test-Path -LiteralPath $destination) -and -not $Force) { throw "发布文件已存在；覆盖需使用 -Force：$destination" }
 New-Item -ItemType Directory -Force -Path $OutputDir | Out-Null
 if (@(Get-ChildItem -LiteralPath $OutputDir -Force | Where-Object { $_.FullName -ne $destination }).Count -ne 0) {

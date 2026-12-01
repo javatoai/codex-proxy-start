@@ -2,8 +2,12 @@
 
 package main
 
-import "errors"
+import (
+	"errors"
+
+	buildinfo "proxy-start"
+)
 
 func newPlatformServices(string) (platformServices, error) {
-	return platformServices{}, errors.New("Proxy Start 当前仅提供 Windows 与 macOS 客户端")
+	return platformServices{}, errors.New(buildinfo.ProductName + " 当前仅提供 Windows 与 macOS 客户端")
 }

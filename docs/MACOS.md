@@ -8,6 +8,8 @@ Codex 从 `/Applications`、用户 Applications 和 Spotlight 索引发现，必
 
 现有进程通过真实路径、PID 和创建时间识别。启动参数来自 KERN_PROCARGS2，只解析 argv，不读取环境变量。无法读取时显示未知；未发现显式参数不代表实际未使用代理。
 
-在 macOS 使用 `bash scripts/pack-macos.sh` 或 `scripts/pack-macos.ps1` 生成一个通用 DMG，同时支持 Apple Silicon / Intel。DMG 内只有 `Proxy Start.app` 与 Applications 入口；脚本检查双架构、临时签名、磁盘映像完整性及挂载后内容。Windows 可以交叉编译 Go 主程序，但不能生成经过挂载验证的 DMG，Release 由 GitHub macOS 构建机完成。
+在 macOS 使用 `bash scripts/pack-macos.sh` 或 `scripts/pack-macos.ps1` 生成 `CodexProxyStart.dmg`，同时支持 Apple Silicon 和 Intel。DMG 内包含 `Codex Proxy Start.app` 与 Applications 入口。脚本检查应用名称、双架构、临时签名、磁盘映像完整性及挂载后内容。GitHub Release 的 DMG 由 macOS 构建机生成。
+
+从旧版升级时，退出旧启动器，将 `Codex Proxy Start.app` 拖入「应用程序」，再将旧的 `Proxy Start.app` 移到废纸篓。设置继续保存在 `~/Library/Application Support/Proxy Start/settings.json`。点击新版的红色关闭按钮即可退出启动器。
 
 本地临时签名不等于 Developer ID 签名或公证；真实 Mac GUI、Terminal 和 Codex 代理流量仍需实机验证。

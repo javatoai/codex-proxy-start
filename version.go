@@ -7,6 +7,9 @@ import (
 	"strings"
 )
 
+// ProductName is the display name used by the launcher.
+const ProductName = "Codex Proxy Start"
+
 //go:embed VERSION
 var productVersion string
 

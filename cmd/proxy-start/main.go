@@ -22,7 +22,7 @@ import (
 
 func main() {
 	if err := run(); err != nil {
-		log.Printf("Proxy Start: %v", err)
+		log.Printf("%s: %v", buildinfo.ProductName, err)
 		diagnostic := false
 		for _, arg := range os.Args[1:] {
 			if strings.HasPrefix(arg, "--") {

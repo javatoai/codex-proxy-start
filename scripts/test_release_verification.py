@@ -26,6 +26,8 @@ def load_script(filename: str, module_name: str) -> ModuleType:
 
 ASSET_VERIFY = load_script("verify-release-assets.py", "verify_release_assets")
 REMOTE_VERIFY = load_script("verify-github-release.py", "verify_github_release")
+WINDOWS_ASSET = "CodexProxyStart.exe"
+MACOS_ASSET = "CodexProxyStart.dmg"
 
 
 def digest(path: Path) -> str:
@@ -43,8 +45,8 @@ class ReleaseFixture:
         exe[0x80:0x84] = b"PE\0\0"
         struct.pack_into("<H", exe, 0x84, 0x8664)
         struct.pack_into("<H", exe, 0x80+92, 2)
-        (self.root / "ProxyStart-windows-amd64.exe").write_bytes(exe)
-        (self.root / "ProxyStart-macos-universal.dmg").write_bytes(bytes(512)+b"koly"+bytes(508))
+        (self.root / WINDOWS_ASSET).write_bytes(exe)
+        (self.root / MACOS_ASSET).write_bytes(bytes(512)+b"koly"+bytes(508))
         return self.root
 
 
@@ -59,19 +61,25 @@ class ReleaseAssetVerificationTests(unittest.TestCase):
 
     def test_exact_two_assets_without_extra_manifest(self) -> None:
         hashes = ASSET_VERIFY.verify_directory(self.root, "0.2.0")
-        self.assertEqual(set(hashes), ASSET_VERIFY.RELEASE_ASSETS)
-        self.assertEqual(set(p.name for p in self.root.iterdir()), ASSET_VERIFY.RELEASE_ASSETS)
+        self.assertEqual(set(hashes), {WINDOWS_ASSET, MACOS_ASSET})
+        self.assertEqual(set(p.name for p in self.root.iterdir()), {WINDOWS_ASSET, MACOS_ASSET})
         for name, expected in hashes.items():
             self.assertEqual(expected, digest(self.root / name))
 
     def test_missing_and_extra_files_or_directories_are_rejected(self) -> None:
-        asset = self.root / "ProxyStart-windows-amd64.exe"
+        asset = self.root / WINDOWS_ASSET
         original = asset.read_bytes()
         asset.unlink()
         with self.assertRaisesRegex(ValueError, "release asset set"):
             ASSET_VERIFY.verify_directory(self.root, "0.2.0")
         asset.write_bytes(original)
-        for name in ["README.md", "ProxyStart-source.zip", "checksums.sha256"]:
+        for name in [
+            "README.md",
+            "ProxyStart-source.zip",
+            "checksums.sha256",
+            "ProxyStart-windows-amd64.exe",
+            "ProxyStart-macos-universal.dmg",
+        ]:
             extra = self.root / name
             extra.write_bytes(b"extra")
             with self.assertRaisesRegex(ValueError, "release asset set"):
@@ -82,14 +90,14 @@ class ReleaseAssetVerificationTests(unittest.TestCase):
             ASSET_VERIFY.verify_directory(self.root, "0.2.0")
 
     def test_console_executable_and_fake_dmg_are_rejected(self) -> None:
-        exe = self.root / "ProxyStart-windows-amd64.exe"
+        exe = self.root / WINDOWS_ASSET
         data = bytearray(exe.read_bytes())
         struct.pack_into("<H", data, 0x80+92, 3)
         exe.write_bytes(data)
         with self.assertRaisesRegex(ValueError, "GUI executable"):
             ASSET_VERIFY.verify_directory(self.root, "0.2.0")
         ReleaseFixture(self.root).create()
-        (self.root / "ProxyStart-macos-universal.dmg").write_bytes(b"not a disk image")
+        (self.root / MACOS_ASSET).write_bytes(b"not a disk image")
         with self.assertRaisesRegex(ValueError, "invalid macOS DMG"):
             ASSET_VERIFY.verify_directory(self.root, "0.2.0")
 

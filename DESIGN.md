@@ -1,5 +1,5 @@
 ---
-name: Proxy Start Codex Launcher
+name: Codex Proxy Start
 description: A compact, light native launcher with immediate Codex status and one shared proxy port.
 colors:
   brand-blue: "#2563EB"
@@ -37,7 +37,7 @@ components:
     rounded: "8px"
 ---
 
-# Proxy Start 界面规范
+# Codex Proxy Start 界面规范
 
 使用场景为 Operate：用户进入后立即确认 Codex 桌面端的运行状态，然后按需要启动或打开控制台。固定浅色，不随系统切换，不提供主题设置。
 

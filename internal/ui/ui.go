@@ -14,7 +14,6 @@ type model struct {
 	desktop        *application.Desktop
 	snapshot       application.Snapshot
 	win            *mygo.Window
-	tray           *mygo.Tray
 	options        Options
 	port           string
 	busy           bool
