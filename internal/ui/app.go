@@ -7,8 +7,8 @@ import (
 
 	"github.com/egoist/mygo"
 	nativeui "github.com/egoist/mygo/ui"
-	buildinfo "proxy-start"
-	"proxy-start/internal/application"
+	buildinfo "codex-proxy-start"
+	"codex-proxy-start/internal/application"
 )
 
 type Options struct {

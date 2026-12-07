@@ -1,6 +1,6 @@
 package main
 
-import "proxy-start/internal/application"
+import "codex-proxy-start/internal/application"
 
 type platformServices struct {
 	resolver     application.CodexResolver

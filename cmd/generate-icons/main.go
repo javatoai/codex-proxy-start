@@ -13,7 +13,7 @@ import (
 	"path/filepath"
 
 	"golang.org/x/image/draw"
-	"proxy-start/assets"
+	"codex-proxy-start/assets"
 )
 
 func main() {

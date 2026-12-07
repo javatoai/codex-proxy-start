@@ -3,7 +3,7 @@ package application
 import (
 	"context"
 	"errors"
-	"proxy-start/internal/domain"
+	"codex-proxy-start/internal/domain"
 	"testing"
 	"time"
 )

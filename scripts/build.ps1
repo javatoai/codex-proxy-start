@@ -125,7 +125,7 @@ try {
     Write-Host "> set Windows icon (client)" -ForegroundColor DarkGray
     & $iconScript -ExePath $mainOutput -IconPath $iconSource
     if ($LASTEXITCODE -ne 0) { throw "客户端图标资源注入失败。" }
-    Assert-GoBuildInfo $mainOutput 'proxy-start/cmd/proxy-start'
+    Assert-GoBuildInfo $mainOutput 'codex-proxy-start/cmd/proxy-start'
     Write-Host ("已生成：$mainOutput") -ForegroundColor Green
 
     Write-Host "构建完成。" -ForegroundColor Green

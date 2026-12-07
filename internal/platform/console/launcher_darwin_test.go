@@ -6,7 +6,7 @@ import (
 	"context"
 	"errors"
 	"os"
-	"proxy-start/internal/application"
+	"codex-proxy-start/internal/application"
 	"strings"
 	"testing"
 	"time"

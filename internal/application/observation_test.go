@@ -1,7 +1,7 @@
 package application
 
 import (
-	"proxy-start/internal/domain"
+	"codex-proxy-start/internal/domain"
 	"testing"
 )
 

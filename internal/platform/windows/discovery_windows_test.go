@@ -6,8 +6,8 @@ import (
 	"context"
 	"errors"
 	"os"
-	"proxy-start/internal/adapters/native"
-	"proxy-start/internal/application"
+	"codex-proxy-start/internal/adapters/native"
+	"codex-proxy-start/internal/application"
 	"testing"
 	"time"
 )

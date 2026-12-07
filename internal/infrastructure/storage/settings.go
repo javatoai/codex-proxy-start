@@ -13,7 +13,7 @@ import (
 	"strings"
 	"sync"
 
-	"proxy-start/internal/domain"
+	"codex-proxy-start/internal/domain"
 )
 
 type Store struct {

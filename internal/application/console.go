@@ -1,6 +1,6 @@
 package application
 
-import "proxy-start/internal/domain"
+import "codex-proxy-start/internal/domain"
 
 // Proxy values belong only to the new child, never to the parent environment.
 func BuildProxyEnvironment(port int) (map[string]string, []string) {

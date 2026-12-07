@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"proxy-start/internal/domain"
+	"codex-proxy-start/internal/domain"
 )
 
 func TestParsePSLineUsesStableLstartFields(t *testing.T) {

@@ -10,7 +10,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
-	"proxy-start/internal/application"
+	"codex-proxy-start/internal/application"
 	"strconv"
 	"strings"
 	"sync/atomic"

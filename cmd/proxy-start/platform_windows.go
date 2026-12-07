@@ -3,9 +3,9 @@
 package main
 
 import (
-	"proxy-start/internal/application"
-	"proxy-start/internal/platform/console"
-	platform "proxy-start/internal/platform/windows"
+	"codex-proxy-start/internal/application"
+	"codex-proxy-start/internal/platform/console"
+	platform "codex-proxy-start/internal/platform/windows"
 	"runtime"
 )
 

@@ -217,7 +217,7 @@ jobs:
   release:
     name: Verify assets and publish GitHub Release
     needs: [version, build]
-    if: needs.version.outputs.release == 'true' && github.repository == 'javatoai/proxy-start'
+    if: needs.version.outputs.release == 'true' && github.repository == 'javatoai/codex-proxy-start'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:

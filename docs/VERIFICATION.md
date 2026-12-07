@@ -1,6 +1,6 @@
 # 验证记录
 
-下列 2026-11-14 记录描述发布前的本地开发验证与历史产物，文中的“未发布”和 dist/codex-console-* 不代表后续 Release 状态。v0.2.0 采用单 EXE / 通用 DMG，最终发布及平台 CI 记录以 [Release 页面](https://github.com/javatoai/proxy-start/releases/tag/v0.2.0) 为准，构建门禁见 [发布说明](RELEASE.md)。
+下列 2026-11-14 记录描述发布前的本地开发验证与历史产物，文中的“未发布”和 dist/codex-console-* 不代表后续 Release 状态。v0.2.0 采用单 EXE / 通用 DMG，最终发布及平台 CI 记录以 [Release 页面](https://github.com/javatoai/codex-proxy-start/releases/tag/v0.2.0) 为准，构建门禁见 [发布说明](RELEASE.md)。
 
 ## 2026-11-14 Codex 启停与代理控制台（未发布）
 
@@ -128,17 +128,17 @@ $env:PROXY_START_WINDOWS_DIAGNOSTIC = '1'
 
 ## 0.1.10 发布草稿与跨平台校验
 
-[v0.1.9 正式标签构建](https://github.com/javatoai/proxy-start/actions/runs/39137433901)的 Windows / macOS 测试、进程集成、两架构 `.app` 打包和打包程序 `--check` 均已通过。七个发布文件已上传至草稿，发布前远端检查因按标签查询草稿返回 404 而阻止发布。发布步骤改为使用数值 Release ID，保留精确文件集合、大小与 SHA-256 校验。
+[v0.1.9 正式标签构建](https://github.com/javatoai/codex-proxy-start/actions/runs/39137433901)的 Windows / macOS 测试、进程集成、两架构 `.app` 打包和打包程序 `--check` 均已通过。七个发布文件已上传至草稿，发布前远端检查因按标签查询草稿返回 404 而阻止发布。发布步骤改为使用数值 Release ID，保留精确文件集合、大小与 SHA-256 校验。
 
 Release 说明使用 Python 写入字面 Markdown，避免 shell 对反引号执行命令替换。已有聚合校验文件验证后保持原始字节，新文件固定使用 LF，避免在 Windows 上将下载文件改写为 CRLF 后与远端哈希不同。发布工具的失败与重试不移动已有标签，最终源码与工作流修复纳入 `v0.1.10`。
 
 ## 0.1.9 macOS 原生 CI 路径回归修复
 
-[首次 v0.1.8 构建](https://github.com/javatoai/proxy-start/actions/runs/39136763739)的 Windows 测试和打包成功，macOS 原生 `go test ./...` 暴露了两个跨平台路径假设，发布作业因此自动跳过，没有发布不完整 Release。
+[首次 v0.1.8 构建](https://github.com/javatoai/codex-proxy-start/actions/runs/39136763739)的 Windows 测试和打包成功，macOS 原生 `go test ./...` 暴露了两个跨平台路径假设，发布作业因此自动跳过，没有发布不完整 Release。
 
 应用身份比较现在先将两种分隔符规范为 `/`，再做不依赖宿主系统的词法清理；保留原有大小写与包身份规则，并覆盖 Windows 路径点段和 macOS `.app` 路径。关联进程生命周期测试使用宿主可识别的路径构造，继续验证主程序退出后辅助进程存活时代理会话不得被回收。修复不通过跳过 Mac 测试或放宽生命周期断言处理失败。旧标签保持不变，修复版本使用 `v0.1.9`。
 
-[修复后的分支 CI](https://github.com/javatoai/proxy-start/actions/runs/39137037444)已在 macOS runner 实际通过全量 Go 测试、静态检查和 Darwin 进程 / 应用解析集成测试。该次构建随后发现打包脚本将 Unix 根目录 `/` 修剪为空字符串，已改为保留文件系统根目录；平台测试通过与打包完成分别记录，仍不把 CI 写作 GUI、Keychain 或真实 Codex 网络验收。
+[修复后的分支 CI](https://github.com/javatoai/codex-proxy-start/actions/runs/39137037444)已在 macOS runner 实际通过全量 Go 测试、静态检查和 Darwin 进程 / 应用解析集成测试。该次构建随后发现打包脚本将 Unix 根目录 `/` 修剪为空字符串，已改为保留文件系统根目录；平台测试通过与打包完成分别记录，仍不把 CI 写作 GUI、Keychain 或真实 Codex 网络验收。
 
 ## 0.1.8 控制台真实代理请求与公开发布流程
 

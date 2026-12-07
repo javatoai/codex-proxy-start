@@ -6,8 +6,8 @@ import (
 	"context"
 	"errors"
 
-	"proxy-start/internal/application"
-	"proxy-start/internal/domain"
+	"codex-proxy-start/internal/application"
+	"codex-proxy-start/internal/domain"
 )
 
 // Resolver is retained on non-Windows builds so the rest of the application

@@ -14,11 +14,11 @@ import (
 	"time"
 
 	"github.com/egoist/mygo"
-	buildinfo "proxy-start"
-	"proxy-start/internal/application"
-	"proxy-start/internal/infrastructure/storage"
-	"proxy-start/internal/singleinstance"
-	"proxy-start/internal/ui"
+	buildinfo "codex-proxy-start"
+	"codex-proxy-start/internal/application"
+	"codex-proxy-start/internal/infrastructure/storage"
+	"codex-proxy-start/internal/singleinstance"
+	"codex-proxy-start/internal/ui"
 )
 
 func main() {

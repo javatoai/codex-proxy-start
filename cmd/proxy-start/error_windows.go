@@ -6,7 +6,7 @@ import (
 	"syscall"
 	"unsafe"
 
-	buildinfo "proxy-start"
+	buildinfo "codex-proxy-start"
 )
 
 func showStartupError(message string) {

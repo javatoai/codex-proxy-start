@@ -4,7 +4,7 @@ import (
 	"context"
 	"errors"
 	"net"
-	"proxy-start/internal/domain"
+	"codex-proxy-start/internal/domain"
 	"strconv"
 	"sync"
 	"testing"

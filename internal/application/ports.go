@@ -2,7 +2,7 @@ package application
 
 import (
 	"context"
-	"proxy-start/internal/domain"
+	"codex-proxy-start/internal/domain"
 )
 
 type SettingsStore interface {

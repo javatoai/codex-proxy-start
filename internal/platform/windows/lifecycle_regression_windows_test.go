@@ -14,9 +14,9 @@ import (
 	"testing"
 	"time"
 
-	"proxy-start/internal/adapters/native"
-	"proxy-start/internal/application"
-	"proxy-start/internal/domain"
+	"codex-proxy-start/internal/adapters/native"
+	"codex-proxy-start/internal/application"
+	"codex-proxy-start/internal/domain"
 )
 
 func ownedSleepingProcess(t *testing.T) (*ProcessController, domain.AppIdentity, domain.ProcessHandle) {

@@ -9,7 +9,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"proxy-start/internal/application"
+	"codex-proxy-start/internal/application"
 	"syscall"
 )
 

@@ -1,7 +1,7 @@
 package native
 
 import (
-	"proxy-start/internal/domain"
+	"codex-proxy-start/internal/domain"
 	"reflect"
 	"strings"
 	"testing"

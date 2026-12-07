@@ -7,7 +7,7 @@ import (
 	"errors"
 	"github.com/ebitengine/purego"
 	"os/exec"
-	"proxy-start/internal/domain"
+	"codex-proxy-start/internal/domain"
 	"strconv"
 	"strings"
 	"unsafe"

@@ -1,5 +1,5 @@
 package ui
 
-import "proxy-start/assets"
+import "codex-proxy-start/assets"
 
 func brandIconPNG() []byte { return assets.IconPNG() }

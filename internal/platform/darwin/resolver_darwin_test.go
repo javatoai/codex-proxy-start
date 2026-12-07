@@ -7,8 +7,8 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
-	"proxy-start/internal/application"
-	"proxy-start/internal/domain"
+	"codex-proxy-start/internal/application"
+	"codex-proxy-start/internal/domain"
 	"strings"
 	"testing"
 )

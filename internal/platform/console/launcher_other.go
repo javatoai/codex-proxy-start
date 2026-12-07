@@ -5,7 +5,7 @@ package console
 import (
 	"context"
 	"errors"
-	"proxy-start/internal/application"
+	"codex-proxy-start/internal/application"
 )
 
 type Launcher struct{}

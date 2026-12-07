@@ -5,7 +5,7 @@ package main
 import (
 	"errors"
 
-	buildinfo "proxy-start"
+	buildinfo "codex-proxy-start"
 )
 
 func newPlatformServices(string) (platformServices, error) {

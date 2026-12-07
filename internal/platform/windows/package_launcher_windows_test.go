@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"proxy-start/internal/domain"
+	"codex-proxy-start/internal/domain"
 )
 
 func TestPackagedLauncherReportsStartFailure(t *testing.T) {

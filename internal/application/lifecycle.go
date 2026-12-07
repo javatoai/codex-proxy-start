@@ -7,8 +7,8 @@ import (
 	"log"
 	"time"
 
-	"proxy-start/internal/adapters/native"
-	"proxy-start/internal/domain"
+	"codex-proxy-start/internal/adapters/native"
+	"codex-proxy-start/internal/domain"
 )
 
 // StopCodex does not depend on an available proxy. It uses current process

@@ -9,8 +9,8 @@ import (
 	"sync"
 	"time"
 
-	"proxy-start/internal/adapters/native"
-	"proxy-start/internal/domain"
+	"codex-proxy-start/internal/adapters/native"
+	"codex-proxy-start/internal/domain"
 )
 
 var ErrAlreadyRunning = errors.New("Codex 已启动，当前进程保持原样")

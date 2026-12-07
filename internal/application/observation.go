@@ -2,7 +2,7 @@ package application
 
 import (
 	"net/url"
-	"proxy-start/internal/domain"
+	"codex-proxy-start/internal/domain"
 	"strings"
 )
 

@@ -12,8 +12,8 @@ import (
 	"testing"
 	"time"
 
-	"proxy-start/internal/adapters/native"
-	"proxy-start/internal/domain"
+	"codex-proxy-start/internal/adapters/native"
+	"codex-proxy-start/internal/domain"
 )
 
 func TestPackagedLaunchEnvironmentAppliesBypassAfterUnset(t *testing.T) {

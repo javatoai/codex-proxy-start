@@ -45,7 +45,7 @@ Windows 按 `OpenAI.Codex` 安装包身份定位主入口；macOS 校验 `com.op
 
 再次启动时会恢复并聚焦已有窗口。点击系统窗口的关闭按钮即退出启动器，已打开的 Codex 和代理控制台继续运行。不修改系统代理、Clash 配置、TUN 或全局环境，不需要 helper、服务或驱动。不再支持其它桌面软件、多代理、SOCKS5 专用端口或代理认证。
 
-Windows x64 下载 `CodexProxyStart.exe`。macOS 下载支持 Apple Silicon 和 Intel 的 `CodexProxyStart.dmg`，打开后将 `Codex Proxy Start.app` 拖入「应用程序」。从旧版升级时，先退出旧启动器，安装新版后即可将旧的 `Proxy Start.app` 移到废纸篓。代理端口会继续读取原有配置，窗口位置和大小可能恢复默认。可运行 `--licenses` 查看第三方许可。[下载页](https://github.com/javatoai/proxy-start/releases/latest)
+Windows x64 下载 `CodexProxyStart.exe`。macOS 下载支持 Apple Silicon 和 Intel 的 `CodexProxyStart.dmg`，打开后将 `Codex Proxy Start.app` 拖入「应用程序」。从旧版升级时，先退出旧启动器，安装新版后即可将旧的 `Proxy Start.app` 移到废纸篓。代理端口会继续读取原有配置，窗口位置和大小可能恢复默认。可运行 `--licenses` 查看第三方许可。[下载页](https://github.com/javatoai/codex-proxy-start/releases/latest)
 
 DMG 在 macOS 构建机生成、挂载和验证，使用本地临时签名，未完成 Developer ID 签名或公证。实机 GUI、Terminal 和真实 Codex 流量仍需 Mac 验证。
 

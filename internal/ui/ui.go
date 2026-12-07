@@ -4,7 +4,7 @@ import (
 	"context"
 	"github.com/egoist/mygo"
 	"log"
-	"proxy-start/internal/application"
+	"codex-proxy-start/internal/application"
 	"strconv"
 	"sync/atomic"
 	"time"

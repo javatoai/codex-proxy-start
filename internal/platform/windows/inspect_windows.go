@@ -6,7 +6,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"proxy-start/internal/domain"
+	"codex-proxy-start/internal/domain"
 	"strconv"
 )
 

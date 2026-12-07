@@ -1,4 +1,4 @@
-module proxy-start
+module codex-proxy-start
 
 go 1.27.1
 
