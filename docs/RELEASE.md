@@ -13,4 +13,4 @@ CI 先运行 Windows 和 macOS 原生测试、静态检查及平台集成用例�
 
 scripts/verify-release-assets.py 验证两文件集合、PE GUI 子系统和 DMG UDIF 尾标识，将 SHA-256 输出到 CI 日志，不向分发目录写入附加校验文件。Release 先创建为草稿，上传后通过 scripts/verify-github-release.py 逐文件核对远端大小和摘要，全部通过才公开。GitHub 自动提供的 Source code 下载入口不属于手工上传的两个安装文件。
 
-发布标签固定到已提交、已推送的源码。真实 Codex 网络流量与 Mac GUI / Terminal 验收另行记录；不以 CI 通过替代用户实机验收。
+发布标签固定到已提交、已推送的源码。真实 Codex 网络流量与 Mac GUI 验收另行记录；不以 CI 通过替代用户实机验收。

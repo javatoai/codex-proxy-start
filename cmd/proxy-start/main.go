@@ -13,12 +13,13 @@ import (
 	"strings"
 	"time"
 
-	"github.com/egoist/mygo"
 	buildinfo "codex-proxy-start"
 	"codex-proxy-start/internal/application"
 	"codex-proxy-start/internal/infrastructure/storage"
 	"codex-proxy-start/internal/singleinstance"
 	"codex-proxy-start/internal/ui"
+
+	"github.com/egoist/mygo"
 )
 
 func main() {
@@ -45,7 +46,6 @@ func run() error {
 	licenses := flag.Bool("licenses", false, "print bundled third-party license notices")
 	check := flag.Bool("check", false, "print non-secret Codex and proxy launch configuration")
 	diagnose := flag.Bool("diagnose-proxy", false, "check whether the saved local proxy port is listening")
-	console := flag.Bool("open-proxy-console", false, "open an independent proxy console")
 	smoke := flag.Bool("ui-smoke", false, "preview the native window without launching Codex")
 	duration := flag.Duration("ui-smoke-duration", 5*time.Second, "preview lifetime (1s to 2m)")
 	size := flag.String("ui-smoke-size", "460x420", "preview window size")
@@ -69,7 +69,7 @@ func run() error {
 	}
 	ctx := context.Background()
 	options := ui.Options{}
-	if !*check && !*diagnose && !*console {
+	if !*check && !*diagnose {
 		activation := make(chan struct{}, 1)
 		instance, err := singleinstance.Acquire(ctx, appConfigDir, func() {
 			select {
@@ -101,7 +101,7 @@ func run() error {
 	defer output.Close()
 	log.SetOutput(io.MultiWriter(output, os.Stderr))
 	desktop, err := application.NewDesktop(ctx, application.Dependencies{
-		Store: storage.New(*config), Resolver: services.resolver, Processes: services.processes, Console: services.console, Platform: services.capabilities,
+		Store: storage.New(*config), Resolver: services.resolver, Processes: services.processes, Platform: services.capabilities,
 	})
 	if err != nil {
 		return err
@@ -129,11 +129,6 @@ func run() error {
 	}
 	if *diagnose {
 		return application.CheckLocalPort(ctx, desktop.Snapshot().Settings.ProxyPort)
-	}
-	if *console {
-		task, cancel := context.WithTimeout(ctx, 20*time.Second)
-		defer cancel()
-		return desktop.OpenProxyConsole(task)
 	}
 	if *smoke {
 		if *duration < time.Second || *duration > 2*time.Minute {

@@ -139,7 +139,7 @@ jobs:
             exit 1
           }
 
-      - name: Run Windows tests and console checks
+      - name: Run Windows tests and integration checks
         if: matrix.platform == 'windows-x64'
         shell: pwsh
         env:
@@ -190,7 +190,7 @@ jobs:
           if ($checkProcess.ExitCode -ne 0) { throw ('Windows --check failed: ' + (Get-Content -LiteralPath $checkStderr -Raw)) }
           $checkOutput = Get-Content -LiteralPath $checkStdout -Raw
           $check = $checkOutput | ConvertFrom-Json
-          if ($check.ProxyPort -ne 7897) { throw "Unexpected shared proxy port" }
+          if ($check.ProxyPort -ne 7897) { throw "Unexpected default proxy port" }
           if ($check.Version -ne $env:RELEASE_VERSION) { throw "Windows --check version $($check.Version) does not match $env:RELEASE_VERSION" }
 
       - name: Build and mount-check macOS universal DMG
@@ -273,14 +273,7 @@ jobs:
               '- 从旧版升级时，先退出 `Proxy Start.app`。安装新版后，可将旧的 `Proxy Start.app` 移到废纸篓，原代理设置会继续使用。',
               '- 第三方许可已内嵌，可运行程序的 `--licenses` 参数查看。',
               f'- Windows / macOS 原生测试、DMG 挂载检查及远端文件摘要校验：[本次 CI]({run})。',
-              '- macOS 使用本地临时签名，尚未完成 Developer ID 签名或公证。真实 Codex、GUI 和 Terminal 仍需 Mac 实机验收。', '',
-              '## 验证代理控制台', '',
-              '可在通过启动器新开的 PowerShell 中执行以下命令。`ping` 使用 ICMP，HTTPS 代理可用 `curl.exe` 验证。', '',
-              '```powershell',
-              '$env:HTTPS_PROXY',
-              r'curl.exe -q -sS --max-time 15 -o NUL -w "CONNECT=%{http_connect} HTTP=%{http_code}\n" https://www.google.com/generate_204',
-              '```', '',
-              '代理地址应与设置中的端口一致。返回 `CONNECT=200 HTTP=204` 表示该窗口的请求已通过 HTTP 代理。', '',
+              '- macOS 使用本地临时签名，尚未完成 Developer ID 签名或公证。Codex 桌面端和 GUI 仍需 Mac 实机验收。', '',
           ])
           Path(os.environ['RUNNER_TEMP'], 'proxy-start-release-notes.md').write_text(notes, encoding='utf-8')
           PY

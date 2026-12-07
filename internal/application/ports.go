@@ -2,6 +2,7 @@ package application
 
 import (
 	"context"
+
 	"codex-proxy-start/internal/domain"
 )
 
@@ -18,18 +19,11 @@ type ProcessController interface {
 	Inspect(context.Context, domain.ProcessHandle) (domain.ProcessInfo, error)
 	Stop(context.Context, domain.AppIdentity, []domain.ProcessHandle) error
 }
-type ConsoleSpec struct {
-	Environment      map[string]string
-	UnsetEnvironment []string
-}
-type ConsoleLauncher interface {
-	Open(context.Context, ConsoleSpec) error
-}
-type PlatformCapabilities struct{ Name, UIFontFamily, ConsoleName string }
+type PlatformCapabilities struct{ Name, UIFontFamily string }
 
 func WindowsCapabilities() PlatformCapabilities {
-	return PlatformCapabilities{Name: "Windows", UIFontFamily: "Microsoft YaHei UI, Segoe UI", ConsoleName: "PowerShell"}
+	return PlatformCapabilities{Name: "Windows", UIFontFamily: "Microsoft YaHei UI, Segoe UI"}
 }
 func MacOSCapabilities() PlatformCapabilities {
-	return PlatformCapabilities{Name: "macOS", UIFontFamily: "system-ui", ConsoleName: "Terminal"}
+	return PlatformCapabilities{Name: "macOS", UIFontFamily: "system-ui"}
 }

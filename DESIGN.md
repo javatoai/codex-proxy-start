@@ -1,6 +1,6 @@
 ---
 name: Codex Proxy Start
-description: A compact, light native launcher with immediate Codex status and one shared proxy port.
+description: A compact, light native launcher with immediate Codex status and one local HTTP proxy port.
 colors:
   brand-blue: "#2563EB"
   accent-blue: "#2C6DE8"
@@ -39,7 +39,7 @@ components:
 
 # Codex Proxy Start 界面规范
 
-使用场景为 Operate：用户进入后立即确认 Codex 桌面端的运行状态，然后按需要启动或打开控制台。固定浅色，不随系统切换，不提供主题设置。
+使用场景为 Operate：用户进入后立即确认 Codex 桌面端的运行状态，然后按需要启动、重启或停止 Codex。固定浅色，不随系统切换，不提供主题设置。
 
 ## 布局与层级
 
@@ -51,7 +51,7 @@ components:
 
 刷新时使用沿圆周旋转、弧长缓慢变化的 3px 弧线，180ms 淡入淡出，文字不旋转；手动刷新至少保留 650ms 的可见过程。动画只在活动期间绘制并遵循系统减少动态效果设置，结束后不持续请求帧。
 
-齿轮打开约 420px 的设置弹窗，包含固定本机地址、代理端口输入、打开代理控制台和取消 / 保存。控制台动作先保存当前输入端口，再启动独立控制台；失败时保留弹窗并显示错误。取消及关闭丢弃草稿；保存先校验端口，再异步持久化，成功才关闭并采用新值。失败保留弹窗和原配置，错误在弹窗内显示。弹窗采用单层白色面板，不嵌套卡片。
+齿轮打开约 420px 的设置弹窗，包含固定本机地址、代理端口输入、测试连通性和取消 / 保存。测试用当前输入的端口发起 HTTPS 请求，测试状态和结果显示在端口输入下方。取消及关闭丢弃草稿；保存先校验端口，再异步持久化，成功才关闭并采用新值。失败保留弹窗和原配置，错误在弹窗内显示。弹窗采用单层白色面板，不嵌套卡片。
 
 ## 字体与状态
 
@@ -61,4 +61,4 @@ Windows 使用 Microsoft YaHei UI / Segoe UI。macOS 使用原生系统字体。
 
 ## 验证
 
-使用 MyGO 原生渲染检查默认与最小尺寸、扫描和失败状态、设置弹窗的保存 / 取消 / 校验与按钮可见性。以系统深色作为输入验证页面仍为浅色。UI 状态测试不启动或结束用户应用。
+使用 MyGO 原生渲染检查默认与最小尺寸、扫描和失败状态、设置弹窗的测试 / 保存 / 取消、端口校验与按钮可见性。以系统深色作为输入验证页面仍为浅色。UI 状态测试不启动或结束用户应用。

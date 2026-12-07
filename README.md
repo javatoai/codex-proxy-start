@@ -1,54 +1,60 @@
-<h1 align="center"><img src="assets/proxy-start-128.png" width="40" alt=""> Codex Proxy Start</h1>
+# Codex Proxy Start
 
-一个轻量的 Codex 桌面端代理启动器。当前源码仅提供 **Codex 启停管理** 和 **打开代理控制台**，支持 Windows 与 macOS，使用 Go / MyGO 原生界面，固定浅色。
+<img src="assets/proxy-start-128.png" alt="Codex Proxy Start 图标" width="80" height="80">
 
-打开后自动扫描本机 Codex，首页中央圆圈直接显示“扫描中、未找到、未启动、启动中、已启动、状态待确认”。圆圈用于刷新状态，下方提供启动 / 重启和停止按钮。未启动时停止按钮置灰；打开软件或刷新不会改变现有进程，只有点击停止或重启才会结束它。
+**用你已有的本地代理，一键启动 Codex 桌面端。**
 
-## 使用
+Codex Proxy Start 是面向 Windows 和 macOS 的独立启动器。填一次本地 HTTP 代理端口，就可以用该代理启动或重启 Codex，也可以在同一个窗口查看运行状态和停止 Codex。
 
-1. 启动 Codex Proxy Start，等待 Codex 扫描完成。
-2. 点击右上角齿轮，在设置弹窗中修改并保存代理端口，默认 **7897**。地址固定为 `127.0.0.1`，两项操作共用该端口。
-3. 点击圆圈刷新状态；用下方按钮启动 / 重启或停止 Codex。重启前检查代理端口，检查失败保留现有进程。
-4. 点击右上角齿轮，再点击“打开代理控制台”，按弹窗中的端口打开 PowerShell（Windows）或 Terminal（macOS）。即使未安装 Codex，也可使用控制台。
+## 下载
 
-启动前只检查本机端口是否可连接，不以端口监听或进程启动作为实际网络连通的证明。修改端口只影响下一次启动或新控制台。只有读取代理环境变量的命令行程序才会使用控制台代理。
+| 平台 | 下载 | 安装方式 |
+| --- | --- | --- |
+| Windows x64 | [CodexProxyStart.exe](https://github.com/javatoai/codex-proxy-start/releases/latest/download/CodexProxyStart.exe) | 下载后双击运行 |
+| macOS（Apple Silicon 和 Intel） | [CodexProxyStart.dmg](https://github.com/javatoai/codex-proxy-start/releases/latest/download/CodexProxyStart.dmg) | 打开 DMG，把 `Codex Proxy Start.app` 拖入「应用程序」 |
 
-### 验证代理控制台
+版本记录见 [GitHub Releases](https://github.com/javatoai/codex-proxy-start/releases)。macOS 安装包使用临时签名，安装和升级细节见 [macOS 说明](docs/MACOS.md)。
 
-通过按钮新开的 PowerShell 中，先确认 `HTTPS_PROXY` 指向设置中的端口，再发起 HTTPS 请求。
+## 用代理启动 Codex 桌面端
+
+1. **准备 Codex。** Windows 会扫描当前用户的 `OpenAI.Codex` 安装包。macOS 支持独立的 `Codex.app`，也支持沿用 `com.openai.codex` 标识的 `ChatGPT.app`。首次安装可前往 [OpenAI 桌面客户端下载页](https://chatgpt.com/download/)。
+2. **启动本地代理。** 在 Clash 或你使用的代理客户端里查看 **HTTP 端口**或**混合端口**。启动器使用 `127.0.0.1` 上的无认证 HTTP 代理，默认端口是 `7897`，以你的实际端口为准。
+3. **测试并保存端口。** 打开 Codex Proxy Start，点右上角齿轮并填写端口。「测试连通性」会用当前输入的端口访问 `chatgpt.com`，因此可以先测试，再点「保存」。
+4. **启动 Codex。** Codex 尚未运行时点「启动」。如果已经从桌面打开了 Codex，或者刚换过端口，点「重启」应用该端口。在 Codex 里发一条消息，确认实际会话能收到回复。
+
+首页圆圈显示 Codex 的运行状态，点击可刷新和重新扫描。「已启动」表示启动器检测到了 Codex 进程。重启前会先检查本地端口，端口不可连接时会保留当前的 Codex 进程。
+
+再次打开 Codex Proxy Start 会将已有窗口恢复到前台。点 Windows 的 `×` 或 macOS 的红色关闭按钮会退出启动器，已打开的 Codex 会继续运行。要结束 Codex，请点首页的「停止」。
+
+## 排查 Codex 启动问题
+
+- **显示「未找到」**。确认桌面客户端已安装。macOS 可将应用放在「应用程序」中。安装后点首页圆圈重新扫描。
+- **测试连通性失败**。如果提示本机端口不可连接，检查代理是否启动，以及设置端口是否与代理客户端的 HTTP 或混合端口一致。如果端口可连接，但 HTTPS 请求失败，查看代理规则和节点是否能访问 `chatgpt.com`。
+- **Codex 已启动，但请求超时**。先检查 Codex 的代理参数，再从 Codex 发送一条消息，同时查看代理客户端的连接记录。修改代理端口后，点「重启」应用新设置。
+- **停止或重启时报错**。点启动器里的「详情」查看具体错误。
+
+### 检查 Codex 的代理参数
+
+`--check` 可检查 Codex 的发现路径、运行状态、保存的端口和代理参数识别结果。
 
 ```powershell
-$env:HTTPS_PROXY
-curl.exe -q -sS --max-time 15 -o NUL -w "CONNECT=%{http_connect} HTTP=%{http_code}\n" https://www.google.com/generate_204
+# Windows，在 EXE 所在目录运行
+.\CodexProxyStart.exe --check | ConvertFrom-Json
 ```
-
-macOS 在新开的 Terminal 中执行对应命令。
 
 ```sh
-printenv HTTPS_PROXY
-curl -q -sS --max-time 15 -o /dev/null -w 'CONNECT=%{http_connect} HTTP=%{http_code}\n' https://www.google.com/generate_204
+# macOS，应用位于「应用程序」时运行
+"/Applications/Codex Proxy Start.app/Contents/MacOS/proxy-start" --check
 ```
 
-`CONNECT=200 HTTP=204` 表示该请求经代理到达目标站点。`ping` 使用 ICMP，无法验证 HTTP 代理。
+`Proxy.Kind` 为 `explicit` 时，`Proxy.Address` 显示识别到的显式代理地址。`unspecified` 表示启动参数里没有发现显式代理，实际路由还可能受环境变量、系统代理或 TUN 影响。`unknown` 表示参数无法读取或证据有冲突。
 
-## Codex 代理诊断（`--check`）
+## 升级与开发
 
-- **显式代理**：从主进程启动参数识别到代理地址。
-- **未发现显式代理参数**：不能据此断言未使用代理，还可能通过环境变量、系统代理或 TUN 联网。
-- **代理状态未知**：进程参数不可读或多个实例证据不一致。
+升级后可继续使用原来保存的代理端口。macOS 从旧的 `Proxy Start.app` 升级时，先退出旧启动器，把新的 `Codex Proxy Start.app` 拖入「应用程序」，再将旧应用移到废纸篓。
 
-Windows 按 `OpenAI.Codex` 安装包身份定位主入口；macOS 校验 `com.openai.codex` 应用包标识，并检查常见安装目录及 Spotlight 索引。扫描和状态查询不会启动或结束目标进程。
-
-## 配置与边界
-
-配置位于系统用户配置目录下的 `Proxy Start/settings.json`。新版格式仅包含 `version: 2` 和 `proxyPort`。旧配置读取时只在内存中迁移兼容的本机 HTTP 代理端口；首次保存前创建 `settings.v1-backup-*.json` 原文备份。旧主题、其它应用、认证及域名绕过配置不再生效；备份失败时保留旧文件。
-
-再次启动时会恢复并聚焦已有窗口。点击系统窗口的关闭按钮即退出启动器，已打开的 Codex 和代理控制台继续运行。不修改系统代理、Clash 配置、TUN 或全局环境，不需要 helper、服务或驱动。不再支持其它桌面软件、多代理、SOCKS5 专用端口或代理认证。
-
-Windows x64 下载 `CodexProxyStart.exe`。macOS 下载支持 Apple Silicon 和 Intel 的 `CodexProxyStart.dmg`，打开后将 `Codex Proxy Start.app` 拖入「应用程序」。从旧版升级时，先退出旧启动器，安装新版后即可将旧的 `Proxy Start.app` 移到废纸篓。代理端口会继续读取原有配置，窗口位置和大小可能恢复默认。可运行 `--licenses` 查看第三方许可。[下载页](https://github.com/javatoai/codex-proxy-start/releases/latest)
-
-DMG 在 macOS 构建机生成、挂载和验证，使用本地临时签名，未完成 Developer ID 签名或公证。实机 GUI、Terminal 和真实 Codex 流量仍需 Mac 验证。
-
-## 构建与验证
-
-使用 Go 1.27.2，运行 `scripts/build.ps1 -GUI`。详细说明见 [构建文档](docs/BUILD.md)、[架构说明](docs/ARCHITECTURE.md)、[验证记录](docs/VERIFICATION.md) 与 [macOS 说明](docs/MACOS.md)。
+- [源码构建和测试](docs/BUILD.md)
+- [架构说明](docs/ARCHITECTURE.md)
+- [验证记录](docs/VERIFICATION.md)
+- [更新日志](CHANGELOG.md)
+- [第三方许可](LICENSE-THIRD-PARTY.md)

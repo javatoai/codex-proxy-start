@@ -23,11 +23,10 @@ macOS 尚未完成 Developer ID 签名、公证和完整实机验收；CI 构建
 ```powershell
 .\dist\proxy-start.exe --check --config <隔离配置路径>
 .\dist\proxy-start.exe --diagnose-proxy --config <隔离配置路径>
-.\dist\proxy-start.exe --open-proxy-console
 .\dist\proxy-start.exe --ui-smoke --ui-smoke-size 460x420 --ui-smoke-capture <截图绝对路径.png> --config <隔离配置路径>
 ```
 
-`--check` 只读扫描并输出路径、运行状态、端口和脱敏代理证据。`--diagnose-proxy` 仅检查本机端口监听。控制台入口读取共用端口。预览尺寸范围 380×360 至 4096×2160，默认五秒退出，不读写正常窗口的尺寸状态，不启动或结束 Codex。旧多页面预览和任意软件解析参数已移除。
+`--check` 只读扫描并输出路径、运行状态、端口和脱敏代理证据。`--diagnose-proxy` 仅检查本机端口监听。预览尺寸范围 380×360 至 4096×2160，默认五秒退出，不读写正常窗口的尺寸状态，不启动或结束 Codex。旧多页面预览和任意软件解析参数已移除。
 
 ## 安装与卸载
 
@@ -45,4 +44,4 @@ $env:PROXY_START_WINDOWS_INTEGRATION='1'
 python -m unittest discover -s scripts -p test_release_verification.py -v
 ```
 
-Windows 控制台测试只使用独立的有界 PowerShell、临时文件和本机测试代理，包含不可达端口对照；进程生命周期测试只结束测试自己创建的子进程。安装扫描与现有 Codex 参数识别均为只读。
+Windows 进程生命周期测试只结束测试自己创建的子进程。安装扫描与现有 Codex 参数识别均为只读。

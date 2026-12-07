@@ -4,16 +4,18 @@ import (
 	"bytes"
 	"context"
 	"errors"
-	nativeui "github.com/egoist/mygo/ui"
 	"image/png"
 	"os"
 	"path/filepath"
-	"codex-proxy-start/internal/application"
-	"codex-proxy-start/internal/domain"
 	"strings"
 	"sync"
 	"testing"
 	"time"
+
+	nativeui "github.com/egoist/mygo/ui"
+
+	"codex-proxy-start/internal/application"
+	"codex-proxy-start/internal/domain"
 )
 
 func fixtureModel() *model {
@@ -24,7 +26,7 @@ func fixtureModel() *model {
 	return m
 }
 
-func TestCompactSurfaceContainsOnlyCodexAndConsoleActions(t *testing.T) {
+func TestCompactSurfaceContainsOnlyCodexActions(t *testing.T) {
 	m := fixtureModel()
 	tester := nativeui.NewTester(m.view, 460, 420)
 	for _, text := range []string{"已启动", "重启", "停止"} {
@@ -114,8 +116,11 @@ func TestSettingsGearOpensPortDialogAndCancelDiscardsDraft(t *testing.T) {
 	if err := tester.Click("打开设置"); err != nil {
 		t.Fatal(err)
 	}
-	if !m.settingsOpen || !tester.HasText("代理端口") || !tester.HasText("保存") || !tester.HasText("打开代理控制台") {
+	if !m.settingsOpen || !tester.HasText("代理端口") || !tester.HasText("保存") {
 		t.Fatal("gear did not open settings")
+	}
+	if tester.HasText("打开代理控制台") {
+		t.Fatal("settings exposes the removed console action")
 	}
 	m.portDraft = "65536"
 	if err := tester.Click("保存设置"); err != nil {
@@ -171,29 +176,145 @@ func (inertPlatform) Stop(context.Context, domain.AppIdentity, []domain.ProcessH
 	return nil
 }
 
-type settingsConsole struct {
-	calls int
-	proxy string
-	err   error
+func (inertPlatform) Discover(context.Context) (domain.AppIdentity, error) {
+	return domain.AppIdentity{}, application.ErrNotFound
+}
+func (inertPlatform) Find(context.Context, domain.AppIdentity) ([]domain.ProcessHandle, error) {
+	return nil, nil
+}
+func (inertPlatform) Start(context.Context, domain.LaunchSpec) (domain.ProcessHandle, error) {
+	return domain.ProcessHandle{}, errors.New("not used")
+}
+func (inertPlatform) Inspect(context.Context, domain.ProcessHandle) (domain.ProcessInfo, error) {
+	return domain.ProcessInfo{}, nil
 }
 
-func (c *settingsConsole) Open(_ context.Context, spec application.ConsoleSpec) error {
-	c.calls++
-	c.proxy = spec.Environment["HTTP_PROXY"]
-	return c.err
-}
-
-func TestConsoleOpensFromSettingsUsingTheEnteredPort(t *testing.T) {
-	for _, fail := range []bool{false, true} {
-		t.Run(map[bool]string{false: "opened", true: "console failure"}[fail], func(t *testing.T) {
-			store := &uiSettingsStore{settings: domain.DefaultSettings()}
-			console := &settingsConsole{}
-			if fail {
-				console.err = errors.New("cannot open console")
+func TestSettingsConnectivityUsesDraftWithoutSaving(t *testing.T) {
+	store := &uiSettingsStore{settings: domain.DefaultSettings()}
+	requests := make(chan int, 2)
+	results := make(chan error)
+	canceled := make(chan struct{}, 1)
+	d, err := application.NewDesktop(context.Background(), application.Dependencies{
+		Store: store, Resolver: inertPlatform{}, Processes: inertPlatform{},
+		CheckConnectivity: func(ctx context.Context, port int) error {
+			requests <- port
+			select {
+			case err := <-results:
+				return err
+			case <-ctx.Done():
+				canceled <- struct{}{}
+				return ctx.Err()
 			}
-			d, err := application.NewDesktop(context.Background(), application.Dependencies{
-				Store: store, Resolver: inertPlatform{}, Processes: inertPlatform{}, Console: console, CheckPort: func(context.Context, int) error { return nil },
-			})
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer d.Shutdown(context.Background())
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+	if err := d.WaitReady(ctx); err != nil {
+		t.Fatal(err)
+	}
+
+	m := newModel(d)
+	updates := make(chan func(), 1)
+	m.postUpdate = func(update func()) { updates <- update }
+	tester := nativeui.NewTester(m.view, 460, 420)
+	click := func(label string) {
+		t.Helper()
+		if err := tester.Click(label); err != nil {
+			t.Fatal(err)
+		}
+	}
+	receivePort := func(want int) {
+		t.Helper()
+		select {
+		case port := <-requests:
+			if port != want {
+				t.Fatalf("tested port %d, want %d", port, want)
+			}
+		case <-ctx.Done():
+			t.Fatal("connectivity test did not start")
+		}
+	}
+	finish := func(result error) {
+		t.Helper()
+		select {
+		case results <- result:
+		case <-ctx.Done():
+			t.Fatal("connectivity test did not receive its result")
+		}
+		select {
+		case update := <-updates:
+			update()
+			tester.Frame()
+		case <-ctx.Done():
+			t.Fatal("connectivity test did not publish its result")
+		}
+	}
+
+	click("打开设置")
+	m.portDraft = "65536"
+	click("测试连通性")
+	if !tester.HasText("请输入 1 到 65535 之间的端口号") || m.proxyTestCancel != nil {
+		t.Fatal("invalid draft started a connectivity test")
+	}
+	m.portDraft = "9000"
+	click("测试连通性")
+	receivePort(9000)
+	if !tester.HasText("正在测试连通性…") {
+		t.Fatal("the in-progress status is missing")
+	}
+	click("测试连通性")
+	finish(nil)
+	if !tester.HasText("可通过代理访问 ChatGPT") || !m.settingsOpen || store.settings.ProxyPort != 7897 || m.port != "7897" {
+		t.Fatal("successful probe did not keep the settings open and the saved port unchanged")
+	}
+
+	prefix, ok := tester.Find("127.0.0.1 :")
+	if !ok {
+		t.Fatal("could not locate the proxy input row")
+	}
+	tester.ClickAt(prefix.X+prefix.W+20, prefix.Y+prefix.H/2)
+	tester.Key(nativeui.Cmd, nativeui.KeyA)
+	tester.Type("9001")
+	if m.portDraft != "9001" || tester.HasText("可通过代理访问 ChatGPT") {
+		t.Fatal("editing the port did not clear the result")
+	}
+	click("测试连通性")
+	receivePort(9001)
+	finish(errors.New("连通性测试超时，请检查代理线路"))
+	if !tester.HasText("连通性测试超时，请检查代理线路") || !m.settingsOpen || m.failed {
+		t.Fatal("the failure should appear inside the settings dialog")
+	}
+
+	click("取消")
+	click("打开设置")
+	if m.portDraft != "7897" || tester.HasText("连通性测试超时") {
+		t.Fatal("reopening reused the discarded draft or test result")
+	}
+	click("测试连通性")
+	receivePort(7897)
+	tester.Key(0, nativeui.KeyEscape)
+	if m.settingsOpen || m.proxyTestCancel != nil {
+		t.Fatal("dismissing the dialog left the test running")
+	}
+	select {
+	case <-canceled:
+	case <-ctx.Done():
+		t.Fatal("the connectivity test did not receive cancellation")
+	}
+}
+
+func TestSettingsSavePublishesOnlyPersistedPort(t *testing.T) {
+	for _, fail := range []bool{false, true} {
+		t.Run(map[bool]string{false: "success", true: "save failure"}[fail], func(t *testing.T) {
+			store := &uiSettingsStore{settings: domain.DefaultSettings()}
+			if fail {
+				store.err = errors.New("disk full")
+			}
+			d, err := application.NewDesktop(context.Background(), application.Dependencies{Store: store, Resolver: inertPlatform{}, Processes: inertPlatform{}})
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -207,73 +328,13 @@ func TestConsoleOpensFromSettingsUsingTheEnteredPort(t *testing.T) {
 			updates := make(chan func(), 1)
 			m.postUpdate = func(update func()) { updates <- update }
 			tester := nativeui.NewTester(m.view, 460, 420)
-			if tester.HasText("打开代理控制台") {
-				t.Fatal("console action is still on the home surface")
-			}
 			if err := tester.Click("打开设置"); err != nil {
 				t.Fatal(err)
 			}
 			m.portDraft = "9000"
-			if err := tester.Click("打开代理控制台"); err != nil {
+			if err := tester.Click("保存设置"); err != nil {
 				t.Fatal(err)
 			}
-			select {
-			case update := <-updates:
-				update()
-			case <-ctx.Done():
-				t.Fatal("console action did not finish")
-			}
-			if console.calls != 1 || console.proxy != "http://127.0.0.1:9000" || m.port != "9000" {
-				t.Fatal("console ignored the settings port")
-			}
-			if fail {
-				if !m.settingsOpen || m.settingsError == "" {
-					t.Fatal("console error was hidden")
-				}
-			} else if m.settingsOpen {
-				t.Fatal("successful action left settings open")
-			}
-		})
-	}
-}
-
-func (inertPlatform) Discover(context.Context) (domain.AppIdentity, error) {
-	return domain.AppIdentity{}, application.ErrNotFound
-}
-func (inertPlatform) Find(context.Context, domain.AppIdentity) ([]domain.ProcessHandle, error) {
-	return nil, nil
-}
-func (inertPlatform) Start(context.Context, domain.LaunchSpec) (domain.ProcessHandle, error) {
-	return domain.ProcessHandle{}, errors.New("not used")
-}
-func (inertPlatform) Inspect(context.Context, domain.ProcessHandle) (domain.ProcessInfo, error) {
-	return domain.ProcessInfo{}, nil
-}
-func (inertPlatform) Open(context.Context, application.ConsoleSpec) error { return nil }
-
-func TestSettingsSavePublishesOnlyPersistedPort(t *testing.T) {
-	for _, fail := range []bool{false, true} {
-		t.Run(map[bool]string{false: "success", true: "save failure"}[fail], func(t *testing.T) {
-			store := &uiSettingsStore{settings: domain.DefaultSettings()}
-			if fail {
-				store.err = errors.New("disk full")
-			}
-			d, err := application.NewDesktop(context.Background(), application.Dependencies{Store: store, Resolver: inertPlatform{}, Processes: inertPlatform{}, Console: inertPlatform{}})
-			if err != nil {
-				t.Fatal(err)
-			}
-			defer d.Shutdown(context.Background())
-			ctx, cancel := context.WithTimeout(context.Background(), time.Second)
-			defer cancel()
-			if err := d.WaitReady(ctx); err != nil {
-				t.Fatal(err)
-			}
-			m := newModel(d)
-			updates := make(chan func(), 1)
-			m.postUpdate = func(update func()) { updates <- update }
-			m.openSettings()
-			m.portDraft = "9000"
-			m.saveSettings()
 			select {
 			case update := <-updates:
 				update()
@@ -365,7 +426,7 @@ func (p *uiLifecyclePlatform) Stop(context.Context, domain.AppIdentity, []domain
 func TestButtonsAndRefreshRouteToSeparateActions(t *testing.T) {
 	platform := &uiLifecyclePlatform{}
 	d, err := application.NewDesktop(context.Background(), application.Dependencies{
-		Store: &uiSettingsStore{settings: domain.DefaultSettings()}, Resolver: platform, Processes: platform, Console: inertPlatform{}, CheckPort: func(context.Context, int) error { return nil },
+		Store: &uiSettingsStore{settings: domain.DefaultSettings()}, Resolver: platform, Processes: platform, CheckPort: func(context.Context, int) error { return nil },
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -467,13 +528,15 @@ func TestRefreshAnimationMovesSettlesAndRespectsReducedMotion(t *testing.T) {
 func TestSettingsErrorActionsFitSmallestNativeContentSize(t *testing.T) {
 	m := fixtureModel()
 	m.openSettings()
-	m.settingsError = "请输入 1 到 65535 之间的端口号"
+	m.settingsError = "无法连接端口 65535，请检查代理设置"
 	tester := nativeui.NewTester(m.view, 364, 321)
-	for _, label := range []string{"取消", "保存设置", "打开代理控制台"} {
+	rightEdge := float32(0)
+	for _, label := range []string{"测试连通性", "取消", "保存设置"} {
 		bounds, ok := tester.Find(label)
-		if !ok || bounds.Y < 0 || bounds.Y+bounds.H > 321 {
-			t.Fatalf("%s is outside the small window: %+v", label, bounds)
+		if !ok || bounds.X < rightEdge || bounds.X+bounds.W > 364 || bounds.Y < 0 || bounds.Y+bounds.H > 321 {
+			t.Fatalf("%s is clipped or overlapping another action: %+v", label, bounds)
 		}
+		rightEdge = bounds.X + bounds.W
 	}
 }
 

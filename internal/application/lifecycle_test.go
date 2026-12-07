@@ -3,15 +3,16 @@ package application
 import (
 	"context"
 	"errors"
-	"codex-proxy-start/internal/domain"
 	"testing"
 	"time"
+
+	"codex-proxy-start/internal/domain"
 )
 
 func runningFixture(t *testing.T) (*Desktop, *fakeProcesses, *fakeResolver) {
 	p := &fakeProcesses{handles: []domain.ProcessHandle{{PID: 1, StartedAt: time.Unix(1, 0), Executable: "C:/Apps/old/Codex.exe"}, {PID: 2, ParentPID: 1}}, infos: map[int]domain.ProcessInfo{1: {Readable: true}}}
 	r := &fakeResolver{identity: codexFixture()}
-	d := desktopFixture(t, p, r, &memoryStore{settings: domain.DefaultSettings()}, &fakeConsole{})
+	d := desktopFixture(t, p, r, &memoryStore{settings: domain.DefaultSettings()})
 	return d, p, r
 }
 

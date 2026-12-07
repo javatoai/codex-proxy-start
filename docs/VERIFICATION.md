@@ -1,6 +1,6 @@
 # 验证记录
 
-下列 2026-11-14 记录描述发布前的本地开发验证与历史产物，文中的“未发布”和 dist/codex-console-* 不代表后续 Release 状态。v0.2.0 采用单 EXE / 通用 DMG，最终发布及平台 CI 记录以 [Release 页面](https://github.com/javatoai/codex-proxy-start/releases/tag/v0.2.0) 为准，构建门禁见 [发布说明](RELEASE.md)。
+本文保留各版本的验证记录，命令和功能以对应版本为准。下列 2026-11-14 记录描述发布前的本地开发验证与历史产物，文中的“未发布”和 dist/codex-console-* 不代表后续 Release 状态。v0.2.0 采用单 EXE / 通用 DMG，最终发布及平台 CI 记录以 [Release 页面](https://github.com/javatoai/codex-proxy-start/releases/tag/v0.2.0) 为准，构建门禁见 [发布说明](RELEASE.md)。
 
 ## 2026-11-14 Codex 启停与代理控制台（未发布）
 

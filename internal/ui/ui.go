@@ -2,32 +2,36 @@ package ui
 
 import (
 	"context"
-	"github.com/egoist/mygo"
 	"log"
-	"codex-proxy-start/internal/application"
 	"strconv"
 	"sync/atomic"
 	"time"
+
+	"github.com/egoist/mygo"
+
+	"codex-proxy-start/internal/application"
 )
 
 type model struct {
-	desktop        *application.Desktop
-	snapshot       application.Snapshot
-	win            *mygo.Window
-	options        Options
-	port           string
-	busy           bool
-	pendingAction  string
-	animationStart time.Time
-	settingsOpen   bool
-	portDraft      string
-	settingsError  string
-	postUpdate     func(func())
-	message        string
-	failed         bool
-	errorOpen      bool
-	quitting       atomic.Bool
-	cancel         context.CancelFunc
+	desktop         *application.Desktop
+	snapshot        application.Snapshot
+	win             *mygo.Window
+	options         Options
+	port            string
+	busy            bool
+	pendingAction   string
+	animationStart  time.Time
+	settingsOpen    bool
+	portDraft       string
+	settingsError   string
+	proxyTestCancel context.CancelFunc
+	proxyTestPassed bool
+	postUpdate      func(func())
+	message         string
+	failed          bool
+	errorOpen       bool
+	quitting        atomic.Bool
+	cancel          context.CancelFunc
 }
 
 func newModel(desktop *application.Desktop) *model {
@@ -82,12 +86,16 @@ func (m *model) runWithCompletion(message string, action func(context.Context) e
 				complete(err)
 			}
 		}
-		if m.postUpdate != nil {
-			m.postUpdate(update)
-		} else {
-			m.win.Update(update)
-		}
+		m.updateUI(update)
 	}()
+}
+
+func (m *model) updateUI(update func()) {
+	if m.postUpdate != nil {
+		m.postUpdate(update)
+	} else {
+		m.win.Update(update)
+	}
 }
 
 func (m *model) refreshCodex() {
@@ -130,30 +138,68 @@ func (m *model) runLifecycle(action string) {
 }
 
 func (m *model) openSettings() {
+	m.clearSettingsFeedback()
 	m.portDraft = strconv.Itoa(m.snapshot.Settings.ProxyPort)
-	m.settingsError = ""
 	m.settingsOpen = true
 }
 
-func (m *model) saveSettings() {
-	m.applySettings(nil)
+func (m *model) clearSettingsFeedback() {
+	if m.proxyTestCancel != nil {
+		m.proxyTestCancel()
+		m.proxyTestCancel = nil
+	}
+	m.settingsError = ""
+	m.proxyTestPassed = false
 }
 
-func (m *model) applySettings(action func(context.Context) error) {
+func (m *model) settingsPort() (int, bool) {
 	port, err := strconv.Atoi(m.portDraft)
 	if err != nil || port < 1 || port > 65535 {
 		m.settingsError = "请输入 1 到 65535 之间的端口号"
+		return 0, false
+	}
+	return port, true
+}
+
+func (m *model) testProxyConnectivity() {
+	if m.busy || m.desktop == nil || m.proxyTestCancel != nil {
 		return
 	}
-	m.settingsError = ""
+	m.clearSettingsFeedback()
+	port, valid := m.settingsPort()
+	if !valid {
+		return
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	m.proxyTestCancel = cancel
+	go func() {
+		err := m.desktop.TestProxyConnectivity(ctx, port)
+		if ctx.Err() != nil || m.quitting.Load() {
+			cancel()
+			return
+		}
+		m.updateUI(func() {
+			if ctx.Err() != nil {
+				return
+			}
+			m.clearSettingsFeedback()
+			if err != nil {
+				m.settingsError = err.Error()
+				return
+			}
+			m.proxyTestPassed = true
+		})
+	}()
+}
+
+func (m *model) saveSettings() {
+	m.clearSettingsFeedback()
+	port, valid := m.settingsPort()
+	if !valid {
+		return
+	}
 	m.runWithCompletion("", func(ctx context.Context) error {
-		if err := m.desktop.SaveProxyPort(ctx, port); err != nil {
-			return err
-		}
-		if action != nil {
-			return action(ctx)
-		}
-		return nil
+		return m.desktop.SaveProxyPort(ctx, port)
 	}, func(err error) {
 		m.port = strconv.Itoa(m.snapshot.Settings.ProxyPort)
 		if err != nil {

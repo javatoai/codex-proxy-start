@@ -1,5 +1,7 @@
 # 代理控制台验证
 
+这份文档保留旧版代理控制台的验证记录。复现需检出对应的历史源码。
+
 ## 2026-11-14 当前精简版
 
 Windows 使用 `TestConsoleChildEnvironmentAndParentIsolation` 和 `TestConsoleCurlUsesProxyAndUnreachableProxyFails` 验证生产 `Launcher.Open`：独立、有界、隐藏的 PowerShell 读取子进程代理环境；本机测试 HTTP 代理收到 curl 的绝对地址请求并返回指定正文；关闭代理端口后，同一请求失败。测试不使用用户真实代理，不改父进程或系统配置，也不会留下交互终端。

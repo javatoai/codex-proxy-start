@@ -44,7 +44,7 @@ func TestPackagedLauncherReportsStartFailure(t *testing.T) {
 }
 
 func TestPackagedLauncherLeavesNormalAppArgumentsAlone(t *testing.T) {
-	for _, args := range [][]string{nil, {"--check"}, {"--open-proxy-console"}} {
+	for _, args := range [][]string{nil, {"--check"}, {"--diagnose-proxy"}} {
 		if handled, err := RunPackagedLaunch(args); handled || err != nil {
 			t.Fatalf("normal startup was intercepted: %v", args)
 		}

@@ -17,12 +17,12 @@ var ErrAlreadyRunning = errors.New("Codex 已启动，当前进程保持原样")
 var ErrNotFound = errors.New("未找到 Codex 桌面程序，请安装后重新扫描")
 
 type Dependencies struct {
-	Store     SettingsStore
-	Resolver  CodexResolver
-	Processes ProcessController
-	Console   ConsoleLauncher
-	Platform  PlatformCapabilities
-	CheckPort func(context.Context, int) error
+	Store             SettingsStore
+	Resolver          CodexResolver
+	Processes         ProcessController
+	Platform          PlatformCapabilities
+	CheckPort         func(context.Context, int) error
+	CheckConnectivity func(context.Context, int) error
 }
 type Snapshot struct {
 	Settings     domain.Settings
@@ -50,7 +50,7 @@ type Desktop struct {
 }
 
 func NewDesktop(ctx context.Context, deps Dependencies) (*Desktop, error) {
-	if deps.Store == nil || deps.Resolver == nil || deps.Processes == nil || deps.Console == nil {
+	if deps.Store == nil || deps.Resolver == nil || deps.Processes == nil {
 		return nil, errors.New("应用依赖未完整配置")
 	}
 	settings, err := deps.Store.Load(ctx)
@@ -59,6 +59,9 @@ func NewDesktop(ctx context.Context, deps Dependencies) (*Desktop, error) {
 	}
 	if deps.CheckPort == nil {
 		deps.CheckPort = CheckLocalPort
+	}
+	if deps.CheckConnectivity == nil {
+		deps.CheckConnectivity = checkProxyConnectivity
 	}
 	monitor, cancel := context.WithCancel(ctx)
 	d := &Desktop{deps: deps, ctx: monitor, cancel: cancel, done: make(chan struct{}), ready: make(chan struct{}), cache: make(map[domain.ProcessHandle]domain.ProcessInfo),
@@ -295,21 +298,6 @@ func (d *Desktop) launchPrepared(ctx context.Context, identity domain.AppIdentit
 	return nil
 }
 
-func (d *Desktop) OpenProxyConsole(ctx context.Context) error {
-	d.operation.Lock()
-	defer d.operation.Unlock()
-	ctx, cancel := d.operationContext(ctx)
-	defer cancel()
-	if err := ctx.Err(); err != nil {
-		return err
-	}
-	port := d.Snapshot().Settings.ProxyPort
-	if err := d.deps.CheckPort(ctx, port); err != nil {
-		return err
-	}
-	environment, unset := BuildProxyEnvironment(port)
-	return d.deps.Console.Open(ctx, ConsoleSpec{Environment: environment, UnsetEnvironment: unset})
-}
 func (d *Desktop) Shutdown(ctx context.Context) error {
 	d.cancel()
 	select {

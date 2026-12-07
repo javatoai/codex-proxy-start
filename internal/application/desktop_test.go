@@ -4,11 +4,12 @@ import (
 	"context"
 	"errors"
 	"net"
-	"codex-proxy-start/internal/domain"
 	"strconv"
 	"sync"
 	"testing"
 	"time"
+
+	"codex-proxy-start/internal/domain"
 )
 
 type memoryStore struct {
@@ -87,23 +88,12 @@ func (p *fakeProcesses) Stop(_ context.Context, identity domain.AppIdentity, _ [
 	return nil
 }
 
-type fakeConsole struct {
-	calls int
-	spec  ConsoleSpec
-}
-
-func (c *fakeConsole) Open(_ context.Context, spec ConsoleSpec) error {
-	c.calls++
-	c.spec = spec
-	return nil
-}
-
 func codexFixture() domain.AppIdentity {
 	return domain.AppIdentity{PackageName: "OpenAI.Codex", Executable: "C:/Apps/Codex.exe"}
 }
-func desktopFixture(t *testing.T, p *fakeProcesses, r *fakeResolver, s *memoryStore, c *fakeConsole) *Desktop {
+func desktopFixture(t *testing.T, p *fakeProcesses, r *fakeResolver, s *memoryStore) *Desktop {
 	t.Helper()
-	d, err := NewDesktop(context.Background(), Dependencies{Store: s, Resolver: r, Processes: p, Console: c, CheckPort: func(context.Context, int) error { return nil }})
+	d, err := NewDesktop(context.Background(), Dependencies{Store: s, Resolver: r, Processes: p, CheckPort: func(context.Context, int) error { return nil }})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -121,7 +111,7 @@ func TestAlreadyRunningIsObservedWithoutLaunchingOrChangingIt(t *testing.T) {
 		1: {Readable: true, Arguments: []string{"Codex.exe", "--proxy-server=http://127.0.0.1:8000"}},
 		2: {Readable: true, Arguments: []string{"Codex.exe", "--type=renderer"}},
 	}}
-	d := desktopFixture(t, p, &fakeResolver{identity: codexFixture()}, &memoryStore{settings: domain.DefaultSettings()}, &fakeConsole{})
+	d := desktopFixture(t, p, &fakeResolver{identity: codexFixture()}, &memoryStore{settings: domain.DefaultSettings()})
 	if d.Snapshot().State != "running" || d.Snapshot().Proxy.Address != "http://127.0.0.1:8000" {
 		t.Fatalf("snapshot: %+v", d.Snapshot())
 	}
@@ -139,27 +129,18 @@ func TestAlreadyRunningIsObservedWithoutLaunchingOrChangingIt(t *testing.T) {
 	}
 }
 
-func TestNoCodexDoesNotBlockProxyConsole(t *testing.T) {
-	console := &fakeConsole{}
-	d := desktopFixture(t, &fakeProcesses{}, &fakeResolver{err: ErrNotFound}, &memoryStore{settings: domain.DefaultSettings()}, console)
-	if d.Snapshot().ScanError == "" {
-		t.Fatal("missing scan error")
-	}
-	if err := d.OpenProxyConsole(context.Background()); err != nil {
-		t.Fatal(err)
-	}
-	if console.calls != 1 || console.spec.Environment["HTTPS_PROXY"] != "http://127.0.0.1:7897" {
-		t.Fatal("console did not receive shared port")
-	}
-	if len(console.spec.UnsetEnvironment) != 2 {
-		t.Fatal("inherited bypass not cleared")
+func TestMissingCodexIsReported(t *testing.T) {
+	d := desktopFixture(t, &fakeProcesses{}, &fakeResolver{err: ErrNotFound}, &memoryStore{settings: domain.DefaultSettings()})
+	snapshot := d.Snapshot()
+	if !snapshot.ScanNotFound || snapshot.ScanError != ErrNotFound.Error() {
+		t.Fatalf("missing Codex not reported: %+v", snapshot)
 	}
 }
 
 func TestLaunchReResolvesCodexAndRefusesNewlyAppearedProcess(t *testing.T) {
 	p := &fakeProcesses{}
 	r := &fakeResolver{identity: codexFixture()}
-	d := desktopFixture(t, p, r, &memoryStore{settings: domain.DefaultSettings()}, &fakeConsole{})
+	d := desktopFixture(t, p, r, &memoryStore{settings: domain.DefaultSettings()})
 	r.identity.Executable = "C:/Apps/updated/Codex.exe"
 	d.deps.CheckPort = func(context.Context, int) error {
 		p.handles = []domain.ProcessHandle{{PID: 11}}
@@ -176,9 +157,9 @@ func TestLaunchReResolvesCodexAndRefusesNewlyAppearedProcess(t *testing.T) {
 	}
 }
 
-func TestLaunchUsesSharedProxyAndShutdownLeavesChildAlone(t *testing.T) {
+func TestLaunchUsesConfiguredProxyAndShutdownLeavesChildAlone(t *testing.T) {
 	p := &fakeProcesses{}
-	d := desktopFixture(t, p, &fakeResolver{identity: codexFixture()}, &memoryStore{settings: domain.DefaultSettings()}, &fakeConsole{})
+	d := desktopFixture(t, p, &fakeResolver{identity: codexFixture()}, &memoryStore{settings: domain.DefaultSettings()})
 	if err := d.SaveProxyPort(context.Background(), 8800); err != nil {
 		t.Fatal(err)
 	}
@@ -201,7 +182,7 @@ func TestLaunchUsesSharedProxyAndShutdownLeavesChildAlone(t *testing.T) {
 
 func TestInspectionCacheDoesNotSurvivePIDReuse(t *testing.T) {
 	p := &fakeProcesses{handles: []domain.ProcessHandle{{PID: 1, StartedAt: time.Unix(1, 0)}}, infos: map[int]domain.ProcessInfo{1: {Readable: true}}}
-	d := desktopFixture(t, p, &fakeResolver{identity: codexFixture()}, &memoryStore{settings: domain.DefaultSettings()}, &fakeConsole{})
+	d := desktopFixture(t, p, &fakeResolver{identity: codexFixture()}, &memoryStore{settings: domain.DefaultSettings()})
 	p.handles[0].StartedAt = time.Unix(2, 0)
 	p.infos[1] = domain.ProcessInfo{Readable: true, Arguments: []string{"--proxy-server=http://localhost:8000"}}
 	if err := d.ScanCodex(context.Background()); err != nil {
@@ -215,7 +196,7 @@ func TestInspectionCacheDoesNotSurvivePIDReuse(t *testing.T) {
 func TestSaveAndObservationFailuresDoNotPublishFalseState(t *testing.T) {
 	store := &memoryStore{settings: domain.DefaultSettings(), err: errors.New("disk full")}
 	p := &fakeProcesses{findError: errors.New("access denied")}
-	d := desktopFixture(t, p, &fakeResolver{identity: codexFixture()}, store, &fakeConsole{})
+	d := desktopFixture(t, p, &fakeResolver{identity: codexFixture()}, store)
 	if err := d.SaveProxyPort(context.Background(), 1234); err == nil {
 		t.Fatal("save failure hidden")
 	}

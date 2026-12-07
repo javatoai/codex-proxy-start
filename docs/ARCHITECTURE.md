@@ -1,12 +1,11 @@
 # 架构
 
-Codex Proxy Start 提供 Codex 桌面端管理和代理控制台。
+Codex Proxy Start 管理 Codex 桌面端并通过本机 HTTP 代理启动它。
 
 - `domain`：端口配置、应用身份、启动计划、进程身份及代理观察结果。
-- `application.Desktop`：自动发现、三秒状态轮询、端口保存和两个启动用例；通过窄接口注入平台实现。
+- `application.Desktop`：自动发现、三秒状态轮询、端口保存和 Codex 启停；通过窄接口注入平台实现。
 - `adapters/native`：校验 Codex 身份，生成 HTTP 代理参数与子进程环境，不执行系统操作。
 - `platform/windows` / `platform/darwin`：Codex 定位、进程启动及只读参数检查。
-- `platform/console`：独立 PowerShell / Terminal，仅修改子进程环境。
 - `infrastructure/storage`：v2 原子保存及 v1 原文备份迁移。
 - `ui`：固定浅色的 MyGO 单页界面，业务工作在后台执行。
 
@@ -16,7 +15,7 @@ Codex Proxy Start 提供 Codex 桌面端管理和代理控制台。
 
 进程启动证据按 PID、创建时间和路径绑定。Windows 使用父进程关系排除 Chromium 子进程，并通过 CIM 读取主进程命令行；macOS 使用 KERN_PROCARGS2 的 argv 部分，严格按 argc 截止，不读取环境变量。权限不足和证据冲突保留未知状态。
 
-Windows 包内启动将配置及回执路径编码进自包含请求，不依赖 `Invoke-CommandInDesktopPackage` 继承调用方环境。外层 PowerShell 使用 `CREATE_NO_WINDOW`，包激活后运行同一 GUI 可执行文件的内部无界面入口，该入口在配置、扫描和 UI 初始化前处理请求，以 `CREATE_NO_WINDOW` 创建目标进程并原子写回启动结果。包内不再拉起 PowerShell，不增加额外辅助可执行文件；Codex GUI 正常显示，设置中的独立代理控制台继续显式创建可见控制台。
+Windows 包内启动将配置及回执路径编码进自包含请求，不依赖 `Invoke-CommandInDesktopPackage` 继承调用方环境。外层 PowerShell 使用 `CREATE_NO_WINDOW`，包激活后运行同一 GUI 可执行文件的内部无界面入口，该入口在配置、扫描和 UI 初始化前处理请求，以 `CREATE_NO_WINDOW` 创建目标进程并原子写回启动结果。包内不再拉起 PowerShell，不增加额外辅助可执行文件；Codex GUI 正常显示。
 
 普通进程启动优先脱离宿主 Job；如果系统拒绝且确认当前进程属于 Job，则用全新启动命令按原 Job 策略重试，保持无控制台和代理环境设置，不绕过宿主限制。其它启动错误继续返回。
 
@@ -24,10 +23,10 @@ Windows 包内启动将配置及回执路径编码进自包含请求，不依赖
 
 包内启动协议将环境变量序列化为名称 / 值条目的数组，保留 `ALL_PROXY` / `all_proxy` 等正式启动计划中的成对变量；请求由 Go 解析，避免 PowerShell JSON 键不区分大小写的问题。macOS 的大小写变量保持原有语义。
 
-进程存活、显式代理参数和真实网络路由是不同事实。本工具只展示前两项；没有代理参数不能证明直连。端口预检只连接本机监听端口。
+进程存活、显式代理参数和真实网络路由是不同事实。本工具只展示前两项；没有代理参数不能证明直连。启动预检检查本机端口能否连接。设置中的连通性测试使用当前输入的端口，通过 HTTP 代理请求 chatgpt.com 的公开 HTTPS 资源。测试结果用于设置弹窗反馈。
 
 ## 配置与资源
 
 v2 只有版本和端口。加载旧配置不写盘，首次保存先备份原文；旧文件被外部修改或备份失败时拒绝替换。新格式使用临时文件、同步和原子替换。
 
-退出只取消观察任务，Codex 和独立控制台继续运行。没有强制代理引擎、helper、全局路由或系统凭据依赖。
+退出只取消观察任务，Codex 继续运行。没有强制代理引擎、helper、全局路由或系统凭据依赖。
