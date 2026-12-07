@@ -122,6 +122,13 @@ func TestSettingsGearOpensPortDialogAndCancelDiscardsDraft(t *testing.T) {
 	if tester.HasText("打开代理控制台") {
 		t.Fatal("settings exposes the removed console action")
 	}
+	const repository = "https://github.com/javatoai/codex-proxy-start"
+	if err := tester.Click(repository); err != nil {
+		t.Fatal(err)
+	}
+	if opened := tester.OpenedURLs(); len(opened) != 1 || opened[0] != repository {
+		t.Fatalf("settings opened %v, want %s", opened, repository)
+	}
 	m.portDraft = "65536"
 	if err := tester.Click("保存设置"); err != nil {
 		t.Fatal(err)
@@ -537,6 +544,10 @@ func TestSettingsErrorActionsFitSmallestNativeContentSize(t *testing.T) {
 			t.Fatalf("%s is clipped or overlapping another action: %+v", label, bounds)
 		}
 		rightEdge = bounds.X + bounds.W
+	}
+	link, ok := tester.Find(repositoryURL)
+	if !ok || link.X < 0 || link.X+link.W > 364 || link.Y < 0 || link.Y+link.H > 321 {
+		t.Fatalf("repository link is clipped: %+v", link)
 	}
 }
 

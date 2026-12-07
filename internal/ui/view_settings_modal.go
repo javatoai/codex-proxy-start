@@ -2,6 +2,8 @@ package ui
 
 import nativeui "github.com/egoist/mygo/ui"
 
+const repositoryURL = "https://github.com/javatoai/codex-proxy-start"
+
 var settingsIcon = nativeui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m9.5 2-.6 2.6-1.8 1-2.5-.8-2.5 4.4L4 11v2l-1.9 1.8 2.5 4.4 2.5-.8 1.8 1 .6 2.6h5l.6-2.6 1.8-1 2.5.8 2.5-4.4L20 13v-2l1.9-1.8-2.5-4.4-2.5.8-1.8-1-.6-2.6Z"/><circle cx="12" cy="12" r="3"/></svg>`))
 
 func (m *model) settingsDialog(c *nativeui.Context) {
@@ -39,6 +41,7 @@ func (m *model) settingsDialog(c *nativeui.Context) {
 					}
 				})
 			})
+			nativeui.Link(c, repositoryURL, repositoryURL).FontSize(12).Wrap()
 		})
 	}).Padding(0).Radius(12)
 	if modal.Dismissed() {
