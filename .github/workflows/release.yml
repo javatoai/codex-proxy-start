@@ -14,6 +14,14 @@ on:
         required: true
         default: v0.2.4
         type: string
+      macos_runner:
+        description: macOS build runner
+        required: false
+        default: macos-15
+        type: choice
+        options:
+          - macos-15
+          - macos-15-intel
 
 permissions:
   contents: read
@@ -114,7 +122,7 @@ jobs:
             runner: windows-2025
             platform: windows-x64
           - name: macOS arm64 and amd64
-            runner: macos-15
+            runner: ${{ inputs.macos_runner || 'macos-15' }}
             platform: macos
     steps:
       - name: Checkout release tag
