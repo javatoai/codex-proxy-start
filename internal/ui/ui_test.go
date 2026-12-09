@@ -432,8 +432,14 @@ func (p *uiLifecyclePlatform) Stop(context.Context, domain.AppIdentity, []domain
 
 func TestButtonsAndRefreshRouteToSeparateActions(t *testing.T) {
 	platform := &uiLifecyclePlatform{}
+	var testedPorts []int
+	var proxyError error
 	d, err := application.NewDesktop(context.Background(), application.Dependencies{
-		Store: &uiSettingsStore{settings: domain.DefaultSettings()}, Resolver: platform, Processes: platform, CheckPort: func(context.Context, int) error { return nil },
+		Store: &uiSettingsStore{settings: domain.DefaultSettings()}, Resolver: platform, Processes: platform,
+		CheckConnectivity: func(_ context.Context, port int) error {
+			testedPorts = append(testedPorts, port)
+			return proxyError
+		},
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -448,7 +454,7 @@ func TestButtonsAndRefreshRouteToSeparateActions(t *testing.T) {
 	updates := make(chan func(), 1)
 	m.postUpdate = func(update func()) { updates <- update }
 	tester := nativeui.NewTester(m.view, 460, 420)
-	finish := func() {
+	finish := func(wantError string) {
 		select {
 		case update := <-updates:
 			update()
@@ -456,8 +462,14 @@ func TestButtonsAndRefreshRouteToSeparateActions(t *testing.T) {
 		case <-ctx.Done():
 			t.Fatal("action timed out")
 		}
-		if m.failed {
-			t.Fatal(m.message)
+		if wantError == "" {
+			if m.failed {
+				t.Fatal(m.message)
+			}
+			return
+		}
+		if !m.failed || !strings.HasPrefix(m.message, wantError) || !tester.HasText(compactError(m.message)) {
+			t.Fatalf("launcher did not show %q: %q", wantError, m.message)
 		}
 	}
 	if err := tester.Click("停止 Codex"); err != nil {
@@ -469,9 +481,9 @@ func TestButtonsAndRefreshRouteToSeparateActions(t *testing.T) {
 	if err := tester.Click("启动 Codex"); err != nil {
 		t.Fatal(err)
 	}
-	finish()
-	if platform.starts != 1 || m.snapshot.State != "running" {
-		t.Fatal("start action failed")
+	finish("")
+	if platform.starts != 1 || m.snapshot.State != "running" || len(testedPorts) != 1 || testedPorts[0] != 7897 {
+		t.Fatal("start did not test the configured proxy once and launch Codex")
 	}
 	if err := tester.Click("刷新 Codex 状态"); err != nil {
 		t.Fatal(err)
@@ -479,23 +491,32 @@ func TestButtonsAndRefreshRouteToSeparateActions(t *testing.T) {
 	if m.pendingAction != "refresh" {
 		t.Fatal("circle did not start refresh")
 	}
-	finish()
-	if platform.starts != 1 || platform.stops != 0 {
-		t.Fatal("refresh changed process lifecycle")
+	finish("")
+	if platform.starts != 1 || platform.stops != 0 || len(testedPorts) != 1 {
+		t.Fatal("refresh changed process lifecycle or tested the proxy")
 	}
+	proxyError = errors.New("测试代理不可达")
 	if err := tester.Click("重启 Codex"); err != nil {
 		t.Fatal(err)
 	}
-	finish()
-	if platform.starts != 2 || platform.stops != 1 {
-		t.Fatal("restart action failed")
+	finish("无法连通，请查看端口号是否正确")
+	if platform.starts != 1 || platform.stops != 0 || m.snapshot.State != "running" || len(testedPorts) != 2 || testedPorts[1] != 7897 {
+		t.Fatal("failed restart did not preserve the running Codex")
+	}
+	proxyError = nil
+	if err := tester.Click("重启 Codex"); err != nil {
+		t.Fatal(err)
+	}
+	finish("")
+	if platform.starts != 2 || platform.stops != 1 || len(testedPorts) != 3 || testedPorts[2] != 7897 {
+		t.Fatal("restart did not test the proxy again and restart Codex")
 	}
 	if err := tester.Click("停止 Codex"); err != nil {
 		t.Fatal(err)
 	}
-	finish()
-	if platform.stops != 2 || m.snapshot.State != "stopped" || m.canStop() {
-		t.Fatal("stop action failed")
+	finish("")
+	if platform.stops != 2 || m.snapshot.State != "stopped" || m.canStop() || len(testedPorts) != 3 {
+		t.Fatal("stop did not complete independently of the proxy")
 	}
 }
 

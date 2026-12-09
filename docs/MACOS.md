@@ -2,7 +2,7 @@
 
 支持配置本地代理并启动 Codex 桌面端，界面固定浅色。
 
-Codex 从 `/Applications`、用户 Applications 和 Spotlight 索引发现，必须匹配 `com.openai.codex` 及真实应用包可执行入口。每次启动重新解析位置。打开启动器和点击圆圈刷新仅观察；只有显式点击停止 / 重启时才按身份校验后的进程执行终止，重启先检查代理配置。
+Codex 从 `/Applications`、用户 Applications 和 Spotlight 索引发现，必须匹配 `com.openai.codex` 及真实应用包可执行入口。每次启动重新解析位置。打开启动器和点击圆圈刷新仅观察；只有显式点击停止 / 重启时才按身份校验后的进程执行终止，启动和重启前都会通过已保存的代理端口对 chatgpt.com 发起一次 HTTPS 连通性测试。
 
 本机 HTTP 端口默认 7897。启动器将 Chromium 代理参数和代理环境变量传给新启动的 Codex 进程。没有 Keychain、强制代理或驱动依赖。
 

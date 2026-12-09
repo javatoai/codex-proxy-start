@@ -21,7 +21,6 @@ type Dependencies struct {
 	Resolver          CodexResolver
 	Processes         ProcessController
 	Platform          PlatformCapabilities
-	CheckPort         func(context.Context, int) error
 	CheckConnectivity func(context.Context, int) error
 }
 type Snapshot struct {
@@ -56,9 +55,6 @@ func NewDesktop(ctx context.Context, deps Dependencies) (*Desktop, error) {
 	settings, err := deps.Store.Load(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("读取配置失败：%w", err)
-	}
-	if deps.CheckPort == nil {
-		deps.CheckPort = CheckLocalPort
 	}
 	if deps.CheckConnectivity == nil {
 		deps.CheckConnectivity = checkProxyConnectivity
@@ -258,11 +254,7 @@ func (d *Desktop) StartCodex(ctx context.Context) error {
 	if d.Snapshot().State == "running" {
 		return ErrAlreadyRunning
 	}
-	port := d.Snapshot().Settings.ProxyPort
-	if err := d.deps.CheckPort(ctx, port); err != nil {
-		return err
-	}
-	spec, err := native.PlanCodex(identity, port)
+	spec, err := d.prepareLaunch(ctx, identity)
 	if err != nil {
 		return err
 	}
@@ -276,6 +268,25 @@ func (d *Desktop) StartCodex(ctx context.Context) error {
 		return err
 	}
 	return d.launchPrepared(ctx, identity, spec)
+}
+
+func (d *Desktop) prepareLaunch(ctx context.Context, identity domain.AppIdentity) (domain.LaunchSpec, error) {
+	port := d.Snapshot().Settings.ProxyPort
+	spec, err := native.PlanCodex(identity, port)
+	if err != nil {
+		return domain.LaunchSpec{}, err
+	}
+	if err := ctx.Err(); err != nil {
+		return domain.LaunchSpec{}, err
+	}
+	probeErr := d.deps.CheckConnectivity(ctx, port)
+	if err := ctx.Err(); err != nil {
+		return domain.LaunchSpec{}, err
+	}
+	if probeErr != nil {
+		return domain.LaunchSpec{}, fmt.Errorf("无法连通，请查看端口号是否正确：%w", probeErr)
+	}
+	return spec, nil
 }
 
 func (d *Desktop) launchPrepared(ctx context.Context, identity domain.AppIdentity, spec domain.LaunchSpec) error {

@@ -3,6 +3,7 @@ package application
 import (
 	"context"
 	"errors"
+	"strings"
 	"testing"
 	"time"
 
@@ -16,14 +17,55 @@ func runningFixture(t *testing.T) (*Desktop, *fakeProcesses, *fakeResolver) {
 	return d, p, r
 }
 
-func TestRestartValidatesProxyBeforeStopping(t *testing.T) {
-	d, p, _ := runningFixture(t)
-	d.deps.CheckPort = func(context.Context, int) error { return errors.New("proxy unavailable") }
-	if err := d.RestartCodex(context.Background()); err == nil {
-		t.Fatal("invalid proxy accepted")
-	}
-	if p.stops != 0 || p.starts != 0 || d.Snapshot().State != "running" {
-		t.Fatal("proxy failure interrupted existing Codex")
+func TestLaunchRequiresFreshProxyCheck(t *testing.T) {
+	for _, tt := range []struct {
+		name   string
+		state  string
+		launch func(*Desktop, context.Context) error
+	}{
+		{"start", "stopped", (*Desktop).StartCodex},
+		{"restart", "running", (*Desktop).RestartCodex},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			p := &fakeProcesses{}
+			if tt.state == "running" {
+				p.handles = []domain.ProcessHandle{{PID: 1}}
+			}
+			d := desktopFixture(t, p, &fakeResolver{identity: codexFixture()}, &memoryStore{settings: domain.DefaultSettings()})
+			ctx := context.Background()
+			const firstPort, secondPort = 8800, 8801
+			if err := d.SaveProxyPort(ctx, firstPort); err != nil {
+				t.Fatal(err)
+			}
+			probeError := errors.New("proxy unavailable")
+			var checkedPorts []int
+			d.deps.CheckConnectivity = func(_ context.Context, port int) error {
+				checkedPorts = append(checkedPorts, port)
+				if len(checkedPorts) == 1 {
+					return probeError
+				}
+				return nil
+			}
+			err := tt.launch(d, ctx)
+			if !errors.Is(err, probeError) || !strings.HasPrefix(err.Error(), "无法连通，请查看端口号是否正确") {
+				t.Fatalf("unexpected proxy failure: %v", err)
+			}
+			if p.stops != 0 || p.starts != 0 || d.Snapshot().State != tt.state {
+				t.Fatal("proxy failure changed the Codex process")
+			}
+			if err := d.SaveProxyPort(ctx, secondPort); err != nil {
+				t.Fatal(err)
+			}
+			if err := tt.launch(d, ctx); err != nil {
+				t.Fatal(err)
+			}
+			if len(checkedPorts) != 2 || checkedPorts[0] != firstPort || checkedPorts[1] != secondPort {
+				t.Fatalf("proxy checks = %v, want [%d %d]", checkedPorts, firstPort, secondPort)
+			}
+			if p.starts != 1 || p.spec.Environment["HTTPS_PROXY"] != domain.ProxyURL(secondPort) {
+				t.Fatal("launch did not use the tested proxy")
+			}
+		})
 	}
 }
 
@@ -50,7 +92,7 @@ func TestRestartUsesObservedPathAndFreshProxyPlan(t *testing.T) {
 func TestStopWorksWithoutProxyOrInstalledPackageAndIsIdempotent(t *testing.T) {
 	d, p, r := runningFixture(t)
 	r.err = ErrNotFound
-	d.deps.CheckPort = func(context.Context, int) error { t.Fatal("stop checked proxy"); return nil }
+	d.deps.CheckConnectivity = func(context.Context, int) error { t.Fatal("stop checked proxy"); return nil }
 	if err := d.StopCodex(context.Background()); err != nil {
 		t.Fatal(err)
 	}
@@ -92,6 +134,15 @@ func TestCancelledLifecycleDoesNotStop(t *testing.T) {
 		t.Fatal(err)
 	}
 	if err := d.RestartCodex(ctx); !errors.Is(err, context.Canceled) {
+		t.Fatal(err)
+	}
+	probeCtx, cancelProbe := context.WithCancel(context.Background())
+	defer cancelProbe()
+	d.deps.CheckConnectivity = func(context.Context, int) error {
+		cancelProbe()
+		return nil
+	}
+	if err := d.RestartCodex(probeCtx); !errors.Is(err, context.Canceled) {
 		t.Fatal(err)
 	}
 	if p.stops != 0 || p.starts != 0 {

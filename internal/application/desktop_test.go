@@ -93,7 +93,7 @@ func codexFixture() domain.AppIdentity {
 }
 func desktopFixture(t *testing.T, p *fakeProcesses, r *fakeResolver, s *memoryStore) *Desktop {
 	t.Helper()
-	d, err := NewDesktop(context.Background(), Dependencies{Store: s, Resolver: r, Processes: p, CheckPort: func(context.Context, int) error { return nil }})
+	d, err := NewDesktop(context.Background(), Dependencies{Store: s, Resolver: r, Processes: p, CheckConnectivity: func(context.Context, int) error { return nil }})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -117,6 +117,10 @@ func TestAlreadyRunningIsObservedWithoutLaunchingOrChangingIt(t *testing.T) {
 	}
 	if err := d.SaveProxyPort(context.Background(), 9000); err != nil {
 		t.Fatal(err)
+	}
+	d.deps.CheckConnectivity = func(context.Context, int) error {
+		t.Fatal("start checked proxy for an already running process")
+		return nil
 	}
 	if err := d.StartCodex(context.Background()); !errors.Is(err, ErrAlreadyRunning) {
 		t.Fatalf("start: %v", err)
@@ -142,7 +146,7 @@ func TestLaunchReResolvesCodexAndRefusesNewlyAppearedProcess(t *testing.T) {
 	r := &fakeResolver{identity: codexFixture()}
 	d := desktopFixture(t, p, r, &memoryStore{settings: domain.DefaultSettings()})
 	r.identity.Executable = "C:/Apps/updated/Codex.exe"
-	d.deps.CheckPort = func(context.Context, int) error {
+	d.deps.CheckConnectivity = func(context.Context, int) error {
 		p.handles = []domain.ProcessHandle{{PID: 11}}
 		return nil
 	}

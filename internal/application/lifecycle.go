@@ -51,11 +51,8 @@ func (d *Desktop) RestartCodex(ctx context.Context) error {
 	if !native.IsCodex(identity) {
 		return ErrNotFound
 	}
-	spec, err := native.PlanCodex(identity, d.Snapshot().Settings.ProxyPort)
+	spec, err := d.prepareLaunch(ctx, identity)
 	if err != nil {
-		return err
-	}
-	if err := d.deps.CheckPort(ctx, d.Snapshot().Settings.ProxyPort); err != nil {
 		return err
 	}
 	d.mu.Lock()
